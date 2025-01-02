@@ -23,7 +23,7 @@ erDiagram
     QueueToken {
         bigint ID PK
         bigint UserID
-        varchar token
+        char token
         enum TokenStatus "ENUM('Waiting', 'Available', 'Expired')"
         datetime CreatedAt
     }
@@ -36,7 +36,7 @@ erDiagram
     Wallet {
         bigint ID PK
         bigint UserID
-        decimal Balance
+        long Balance
     }
 
     Concert {
@@ -56,7 +56,7 @@ erDiagram
         bigint ConcertScheduleID
         string SeatNumber
         enum SeatStatus "ENUM('Available', 'Hold', 'Reserved')"
-        decimal Price
+        long Price
     }
 
     TemporaryReservation {
@@ -66,7 +66,7 @@ erDiagram
         enum Status "ENUM('Hold', 'Expired', 'Reserved')"
         datetime ReservedAt
         datetime ExpiredAt
-        decimal Price
+        long Price
     }
 
     Reservation {
@@ -74,7 +74,7 @@ erDiagram
         bigint SeatID
         bigint UserID
         datetime ConfirmedAt
-        decimal Price
+        long Price
     }
 
     User ||--o{ QueueToken : "발급"
