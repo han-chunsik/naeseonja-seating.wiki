@@ -89,6 +89,90 @@ erDiagram
 
 ```
 
+### DDL
+```sql
+-- users 테이블
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL
+);
+
+-- queue_tokens 테이블
+CREATE TABLE queue_tokens (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    token VARCHAR(36) NOT NULL,
+    token_status VARCHAR(20) NOT NULL CHECK (token_status IN ('Waiting', 'Available', 'Expired')),
+    created_at DATETIME NOT NULL,
+    CONSTRAINT FK_queue_tokens_users FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- active_tokens 테이블
+CREATE TABLE active_tokens (
+    id BIGINT PRIMARY KEY,
+    queue_token_id BIGINT NOT NULL,
+    CONSTRAINT FK_active_tokens_queue_tokens FOREIGN KEY (queue_token_id) REFERENCES queue_tokens(id)
+);
+
+-- wallet 테이블
+CREATE TABLE wallet (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    balance BIGINT NOT NULL,
+    CONSTRAINT FK_wallet_users FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- concerts 테이블
+CREATE TABLE concerts (
+    id BIGINT PRIMARY KEY,
+    concert_name VARCHAR(255) NOT NULL
+);
+
+-- concert_schedules 테이블
+CREATE TABLE concert_schedules (
+    id BIGINT PRIMARY KEY,
+    concert_id BIGINT NOT NULL,
+    schedule_date DATETIME NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('Scheduled', 'Available', 'SoldOut')),
+    CONSTRAINT FK_concert_schedules_concerts FOREIGN KEY (concert_id) REFERENCES concerts(id)
+);
+
+-- seats 테이블
+CREATE TABLE seats (
+    id BIGINT PRIMARY KEY,
+    concert_schedule_id BIGINT NOT NULL,
+    seat_number VARCHAR(20) NOT NULL,
+    seat_status VARCHAR(20) NOT NULL CHECK (seat_status IN ('Available', 'Hold', 'Reserved')),
+    price BIGINT NOT NULL,
+    CONSTRAINT FK_seats_concert_schedules FOREIGN KEY (concert_schedule_id) REFERENCES concert_schedules(id)
+);
+
+-- temporary_reservations 테이블
+CREATE TABLE temporary_reservations (
+    id BIGINT PRIMARY KEY,
+    seat_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('Hold', 'Expired', 'Reserved')),
+    price BIGINT NOT NULL,
+    reserved_at DATETIME NOT NULL,
+    expired_at DATETIME NOT NULL,
+    CONSTRAINT FK_temporary_reservations_seats FOREIGN KEY (seat_id) REFERENCES seats(id),
+    CONSTRAINT FK_temporary_reservations_users FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- reservations 테이블
+CREATE TABLE reservations (
+    id BIGINT PRIMARY KEY,
+    seat_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    price BIGINT NOT NULL,
+    confirmed_at DATETIME NOT NULL,
+    CONSTRAINT FK_reservations_seats FOREIGN KEY (seat_id) REFERENCES seats(id),
+    CONSTRAINT FK_reservations_users FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+```
+
 ### 역할
 | 항목               | 설명                         |
 |--------------------|------------------------------|
