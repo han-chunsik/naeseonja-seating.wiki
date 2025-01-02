@@ -15,99 +15,100 @@
 ## 📌  ERD
 ```mermaid
 erDiagram
-    User {
-        bigint ID PK
-        varchar(255) Name
+    users {
+        bigint id PK
+        varchar(255) name
     }
 
-    QueueToken {
-        bigint ID PK
-        bigint UserID
+    queue_tokens {
+        bigint id PK
+        bigint user_id
         varchar(36) token
-        enum TokenStatus "ENUM('Waiting', 'Available', 'Expired')"
-        datetime CreatedAt
+        enum token_status "ENUM('Waiting', 'Available', 'Expired')"
+        datetime created_at
     }
 
-    ActiveToken {
-        bigint ID PK
-        bigint QueueTokenID
+    active_tokens {
+        bigint id PK
+        bigint queue_token_id
     }
 
-    Wallet {
-        bigint ID PK
-        bigint UserID
-        bigint Balance
+    wallet {
+        bigint id PK
+        bigint user_id
+        bigint balance
     }
 
-    Concert {
-        bigint ID PK
-        varchar(255) ConcertName
+    concerts {
+        bigint id PK
+        varchar(255) concert_name
     }
 
-    ConcertSchedule {
-        bigint ID PK
-        bigint ConcertID
-        datetime ScheduleDate
-        enum Status "ENUM('Scheduled', 'Available', 'SoldOut')"
+    concert_schedules {
+        bigint id PK
+        bigint concert_id
+        datetime schedule_date
+        enum status "ENUM('Scheduled', 'Available', 'SoldOut')"
     }
 
-    Seat {
-        bigint ID PK
-        bigint ConcertScheduleID
-        varchar(20) SeatNumber
-        enum SeatStatus "ENUM('Available', 'Hold', 'Reserved')"
-        bigint Price
+    seats {
+        bigint id PK
+        bigint concert_schedule_id
+        varchar(20) seat_number
+        enum seat_status "ENUM('Available', 'Hold', 'Reserved')"
+        bigint price
     }
 
-    TemporaryReservation {
-        bigint ID PK
-        bigint SeatID
-        bigint UserID
-        enum Status "ENUM('Hold', 'Expired', 'Reserved')"
-        bigint Price
-        datetime ReservedAt
-        datetime ExpiredAt
+    temporary_reservations {
+        bigint id PK
+        bigint seat_id
+        bigint user_id
+        enum status "ENUM('Hold', 'Expired', 'Reserved')"
+        bigint price
+        datetime reserved_at
+        datetime expired_at
     }
 
-    Reservation {
-        bigint ID PK
-        bigint SeatID
-        bigint UserID
-        bigint Price
-        datetime ConfirmedAt
+    reservations {
+        bigint id PK
+        bigint seat_id
+        bigint user_id
+        bigint price
+        datetime confirmed_at
     }
 
-    User ||--o{ QueueToken : "발급"
-    QueueToken ||--|| ActiveToken : "예약 가능"
-    User ||--|| Wallet : "소유"
-    Concert ||--o{ ConcertSchedule : "일정 관리"
-    ConcertSchedule ||--o{ Seat : "좌석 관리"
-    Seat ||--o{ TemporaryReservation : "임시 예약"
-    Seat ||--|| Reservation : "최종 예약"
-    User ||--o{ TemporaryReservation : "임시 예약 관리"
-    User ||--o{ Reservation : "최종 예약 관리"
+    users ||--o{ queue_tokens : "발급"
+    queue_tokens ||--|| active_tokens : "예약가능"
+    users ||--|| wallet : "소유"
+    concerts ||--o{ concert_schedules : "일정관리"
+    concert_schedules ||--o{ seats : "좌석관리"
+    seats ||--o{ temporary_reservations : "임시예약"
+    seats ||--|| reservations : "최종예약"
+    users ||--o{ temporary_reservations : "임시예약 관리"
+    users ||--o{ reservations : "최종예약 관리"
+
 ```
 
 ### 역할
 | 항목               | 설명                         |
 |--------------------|------------------------------|
-| **User**           | 사용자 정보 관리              |
-| **QueueToken**     | 대기열 토큰 발급 및 상태 관리   |
-| **ActiveToken**    | 예약 가능 상태 토큰 관리 (최대 10개) |
-| **Wallet**         | 사용자 잔액 관리              |
-| **Concert**        | 콘서트 정보 관리              |
-| **ConcertSchedule**| 콘서트 일정 관리              |
-| **Seat**           | 콘서트 일정의 좌석 관리       |
-| **TemporaryReservation** | 임시 예약 관리            |
-| **Reservation**    | 최종 예약 관리                |
+| **users**           | 사용자 정보 관리              |
+| **queue_tokens**     | 대기열 토큰 발급 및 상태 관리   |
+| **active_tokens**    | 예약 가능 상태 토큰 관리 (최대 10개) |
+| **wallet**         | 사용자 잔액 관리              |
+| **concerts**        | 콘서트 정보 관리              |
+| **concert_schedules**| 콘서트 일정 관리              |
+| **seats**           | 콘서트 일정의 좌석 관리       |
+| **temporary_reservations** | 임시 예약 관리            |
+| **reservations**    | 최종 예약 관리                |
 
 ### 관계
-- **User ↔ QueueToken**: 사용자는 여러 개의 대기열 토큰 발급 가능
-- **QueueToken ↔ ActiveToken**: 각 대기열 토큰이 예약 가능 상태가 되면 하나의 예약가능 토큰 생성
-- **User ↔ Wallet**: 사용자는 하나의 지갑만을 소유
-- **Concert ↔ ConcertSchedule**: 하나의 콘서트는 여러 개의 콘서트 일정을 가짐
-- **ConcertSchedule ↔ Seat**: 하나의 콘서트 일정은 여러개의 좌석을 가짐
-- **Seat ↔ TemporaryReservation**: 하나의 좌석은 여러개의 임시예약을 가짐
-- **Seat ↔ Reservation**: 하나의 좌석은 하나의 최종 예약을 가짐
-- **User ↔ TemporaryReservation**: 사용자는 여러개의 임시예약을 가짐
-- **User ↔ Reservation**: 사용자는 여러 개의 최종 예약을 가짐
+- **users ↔ queue_tokens**: 사용자는 여러 개의 대기열 토큰 발급 가능
+- **queue_tokens ↔ active_tokens**: 각 대기열 토큰이 예약 가능 상태가 되면 하나의 예약가능 토큰 생성
+- **users ↔ wallet**: 사용자는 하나의 지갑만을 소유
+- **concerts ↔ concert_schedules**: 하나의 콘서트는 여러 개의 콘서트 일정을 가짐
+- **concert_schedules ↔ seats**: 하나의 콘서트 일정은 여러개의 좌석을 가짐
+- **seats ↔ temporary_reservations**: 하나의 좌석은 여러개의 임시예약을 가짐
+- **seats ↔ reservations**: 하나의 좌석은 하나의 최종 예약을 가짐
+- **users ↔ temporary_reservations**: 사용자는 여러개의 임시예약을 가짐
+- **users ↔ reservations**: 사용자는 여러 개의 최종 예약을 가짐
