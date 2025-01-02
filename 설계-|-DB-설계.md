@@ -78,7 +78,7 @@ erDiagram
     }
 
     User ||--o{ QueueToken : "발급"
-    QueueToken ||--|| ActiveToken : "활성화"
+    QueueToken ||--|| ActiveToken : "예약 가능"
     User ||--|| Wallet : "소유"
     Concert ||--o{ ConcertSchedule : "일정 관리"
     ConcertSchedule ||--o{ Seat : "좌석 관리"
@@ -87,3 +87,25 @@ erDiagram
     User ||--o{ TemporaryReservation : "임시 예약 관리"
     User ||--o{ Reservation : "최종 예약 관리"
 ```
+
+### 역할
+- User: 사용자 정보 관리
+- QueueToken: 대기열 토큰 발급 및 상태 관리
+- ActiveToken: 예약가능 상태 토큰 관리(최대 10개)
+- Wallet: 사용자 잔액 관리
+- Concert: 콘서트 정보 관리
+- ConcertSchedule: 콘서트 일정 관리
+- Seat: 콘서트 일정의 좌석 관리
+- TemporaryReservation: 임시 예약 관리
+- Reservation: 최종 예약 관리
+
+### 관계
+- **User ↔ QueueToken**: 사용자는 여러 개의 대기열 토큰 발급 가능
+- **QueueToken ↔ ActiveToken**: 각 대기열 토큰이 예약 가능 상태가 되면 하나의 예약가능 토큰 생성
+- **User ↔ Wallet**: 사용자는 하나의 지갑만을 소유
+- **Concert ↔ ConcertSchedule**: 하나의 콘서트는 여러 개의 콘서트 일정을 가짐
+- **ConcertSchedule ↔ Seat**: 하나의 콘서트 일정은 여러개의 좌석을 가짐
+- **Seat ↔ TemporaryReservation**: 하나의 좌석은 여러개의 임시예약을 가짐
+- **Seat ↔ Reservation**: 하나의 좌석은 하나의 최종 예약을 가짐
+- **User ↔ TemporaryReservation**: 사용자는 여러개의 임시예약을 가짐
+- **User ↔ Reservation**: 사용자는 여러 개의 최종 예약을 가짐
