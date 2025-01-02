@@ -89,15 +89,17 @@ erDiagram
 ```
 
 ### 역할
-- User: 사용자 정보 관리
-- QueueToken: 대기열 토큰 발급 및 상태 관리
-- ActiveToken: 예약가능 상태 토큰 관리(최대 10개)
-- Wallet: 사용자 잔액 관리
-- Concert: 콘서트 정보 관리
-- ConcertSchedule: 콘서트 일정 관리
-- Seat: 콘서트 일정의 좌석 관리
-- TemporaryReservation: 임시 예약 관리
-- Reservation: 최종 예약 관리
+| 항목               | 설명                         |
+|--------------------|------------------------------|
+| **User**           | 사용자 정보 관리              |
+| **QueueToken**     | 대기열 토큰 발급 및 상태 관리   |
+| **ActiveToken**    | 예약 가능 상태 토큰 관리 (최대 10개) |
+| **Wallet**         | 사용자 잔액 관리              |
+| **Concert**        | 콘서트 정보 관리              |
+| **ConcertSchedule**| 콘서트 일정 관리              |
+| **Seat**           | 콘서트 일정의 좌석 관리       |
+| **TemporaryReservation** | 임시 예약 관리            |
+| **Reservation**    | 최종 예약 관리                |
 
 ### 관계
 - **User ↔ QueueToken**: 사용자는 여러 개의 대기열 토큰 발급 가능
