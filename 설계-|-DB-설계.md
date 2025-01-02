@@ -17,13 +17,13 @@
 erDiagram
     User {
         bigint ID PK
-        string Name
+        varchar(255) Name
     }
 
     QueueToken {
         bigint ID PK
         bigint UserID
-        char token
+        varchar(36) token
         enum TokenStatus "ENUM('Waiting', 'Available', 'Expired')"
         datetime CreatedAt
     }
@@ -36,12 +36,12 @@ erDiagram
     Wallet {
         bigint ID PK
         bigint UserID
-        long Balance
+        bigint Balance
     }
 
     Concert {
         bigint ID PK
-        string ConcertName
+        varchar(255) ConcertName
     }
 
     ConcertSchedule {
@@ -54,9 +54,9 @@ erDiagram
     Seat {
         bigint ID PK
         bigint ConcertScheduleID
-        string SeatNumber
+        varchar(20) SeatNumber
         enum SeatStatus "ENUM('Available', 'Hold', 'Reserved')"
-        long Price
+        bigint Price
     }
 
     TemporaryReservation {
@@ -64,29 +64,26 @@ erDiagram
         bigint SeatID
         bigint UserID
         enum Status "ENUM('Hold', 'Expired', 'Reserved')"
+        bigint Price
         datetime ReservedAt
         datetime ExpiredAt
-        long Price
     }
 
     Reservation {
         bigint ID PK
         bigint SeatID
         bigint UserID
+        bigint Price
         datetime ConfirmedAt
-        long Price
     }
 
     User ||--o{ QueueToken : "발급"
     QueueToken ||--|| ActiveToken : "활성화"
-    User ||--o{ Wallet : "소유"
+    User ||--|| Wallet : "소유"
     Concert ||--o{ ConcertSchedule : "일정 관리"
     ConcertSchedule ||--o{ Seat : "좌석 관리"
     Seat ||--o{ TemporaryReservation : "임시 예약"
-    Seat ||--o{ Reservation : "최종 예약"
+    Seat ||--|| Reservation : "최종 예약"
     User ||--o{ TemporaryReservation : "임시 예약 관리"
     User ||--o{ Reservation : "최종 예약 관리"
-
-
-
 ```
