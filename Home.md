@@ -19,5 +19,5 @@
 
 이번 과제의 피드백은 설계에 대한 피드백으로, 해당 피드백들을 설계에 어떻게 적용하면 좋을지, 구상해보아야겠다.
 
-
+[설계| 피드백 반영](https://github.com/han-chunsik/hhplus-service/wiki/%EC%84%A4%EA%B3%84-%7C-%ED%94%BC%EB%93%9C%EB%B0%B1-%EB%B0%98%EC%98%81)
 
