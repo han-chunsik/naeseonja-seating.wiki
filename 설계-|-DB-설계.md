@@ -230,7 +230,6 @@ erDiagram
         enum token_status "ENUM('Waiting', 'Available', 'Expired')"
         datetime created_at
         datetime activated_at
-        datetime expired_at
     }
 
     user_balance {
