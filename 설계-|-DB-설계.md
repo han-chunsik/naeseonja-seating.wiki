@@ -231,7 +231,7 @@ erDiagram
         datetime created_at
     }
 
-    wallet {
+    user_balance {
         bigint id PK
         bigint user_id "unique_key"
         bigint balance
@@ -260,7 +260,7 @@ erDiagram
         bigint id PK
         bigint concert_schedule_id
         varchar(20) seat_number
-        enum seat_status "ENUM('Available', 'SoldOut')"
+        enum seat_status "ENUM('Available', 'NotAvailable')"
         bigint price
     }
 
@@ -276,11 +276,10 @@ erDiagram
     }
 
     user ||--o{ queue_token : "발급"
-    user ||--|| wallet : "소유"
-    wallet ||--o{ balance_history : "충전/사용 관리"
+    user ||--|| user_balance : "소유"
+    user_balance ||--o{ balance_history : "충전/사용 관리"
     concert ||--o{ concert_schedule : "일정관리"
     concert_schedule ||--o{ seat : "좌석관리"
     seat ||--|| reservation : "예약"
     user ||--o{ reservation : "예약 관리"
-
 ```
