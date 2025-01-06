@@ -280,6 +280,6 @@ erDiagram
     user_balance ||--o{ balance_history : "충전/사용 관리"
     concert ||--o{ concert_schedule : "일정관리"
     concert_schedule ||--o{ seat : "좌석관리"
-    seat ||--|| reservation : "예약"
+    seat ||--o{ reservation : "예약"
     user ||--o{ reservation : "예약 관리"
 ```
