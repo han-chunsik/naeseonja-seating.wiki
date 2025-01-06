@@ -260,7 +260,7 @@ erDiagram
         bigint id PK
         bigint concert_schedule_id
         varchar(20) seat_number
-        enum seat_status "ENUM('Available', 'Hold', 'Reserved')"
+        enum seat_status "ENUM('Available', 'SoldOut')"
         bigint price
     }
 
@@ -282,4 +282,5 @@ erDiagram
     concert_schedule ||--o{ seat : "좌석관리"
     seat ||--|| reservation : "예약"
     user ||--o{ reservation : "예약 관리"
+
 ```
