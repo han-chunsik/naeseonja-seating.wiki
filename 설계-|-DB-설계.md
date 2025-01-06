@@ -1,3 +1,6 @@
+<details>
+<summary>1차 설계</summary>
+
 ## 📌 필요 정보 정의
 |구분|필요 정보|
 |---|------|
@@ -196,3 +199,87 @@ CREATE TABLE reservations (
 - **seats ↔ reservations**: 하나의 좌석은 하나의 최종 예약을 가짐
 - **users ↔ temporary_reservations**: 사용자는 여러개의 임시예약을 가짐
 - **users ↔ reservations**: 사용자는 여러 개의 최종 예약을 가짐
+</details>
+
+
+## 📌 필요 정보 정의
+|구분|필요 정보|
+|---|------|
+|콘서트|UID, 콘서트 명|
+|콘서트 일정|UID, 콘서트UID, 콘서트 일정, 예약가능여부(scheduled, available, soldout)| 
+|좌석|UID, 콘서트 일정UID, 좌석 번호, 좌석 상태(available, hold, reserved), 가격|
+|예약(통합)|UID, 예약 좌석UID, 예약자UID, 예약 상태(hold, expired, reserved), 임시 예약 시간, 예약 만료 시간, 예약 확정 시간, 가격|
+|대기열 토큰|UID, 사용자UID, 토큰, 토큰 상태 (Waiting, available, expired), 생성일자|
+|사용자|UID, 이름|
+|지갑|UID, 사용자UID, 지갑 잔액|
+|결제 이력(추가)|UID, 지갑UID, 타입(사용, 충전), amount, 생성일자|
+
+## 📌ERD
+
+```mermaid
+erDiagram
+    user {
+        bigint id PK
+        varchar(255) name
+    }
+
+    queue_token {
+        bigint id PK
+        bigint user_id
+        varchar(36) token
+        enum token_status "ENUM('Waiting', 'Available', 'Expired')"
+        datetime created_at
+    }
+
+    wallet {
+        bigint id PK
+        bigint user_id "unique_key"
+        bigint balance
+    }
+    
+    balance_history {
+        bigint id PK
+        bigint wallet_id
+        bigint amount
+        datetime created_at
+    }
+
+    concert {
+        bigint id PK
+        varchar(255) concert_name
+    }
+
+    concert_schedule {
+        bigint id PK
+        bigint concert_id
+        datetime schedule_date
+        enum status "ENUM('Scheduled', 'Available', 'SoldOut')"
+    }
+
+    seat {
+        bigint id PK
+        bigint concert_schedule_id
+        varchar(20) seat_number
+        enum seat_status "ENUM('Available', 'Hold', 'Reserved')"
+        bigint price
+    }
+
+    reservation {
+        bigint id PK
+        bigint seat_id
+        bigint user_id
+        bigint price
+        enum status "ENUM('Hold', 'Expired', 'Reserved')"
+        datetime reserved_at
+        datetime expired_at
+        datetime created_at
+    }
+
+    user ||--o{ queue_token : "발급"
+    user ||--|| wallet : "소유"
+    wallet ||--o{ balance_history : "충전/사용 관리"
+    concert ||--o{ concert_schedule : "일정관리"
+    concert_schedule ||--o{ seat : "좌석관리"
+    seat ||--|| reservation : "예약"
+    user ||--o{ reservation : "예약 관리"
+```
