@@ -242,7 +242,7 @@ erDiagram
         bigint id PK
         bigint balance_id
         bigint amount
-        enum type ENUM('Charge', 'Use')
+        enum type "ENUM('Charge', 'Use')"
         datetime created_at
     }
 
