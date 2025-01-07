@@ -240,7 +240,7 @@ erDiagram
     
     balance_history {
         bigint id PK
-        bigint wallet_id
+        bigint balance_id
         bigint amount
         datetime created_at
     }
