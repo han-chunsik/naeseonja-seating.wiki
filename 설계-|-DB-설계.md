@@ -277,8 +277,8 @@ erDiagram
     }
 
     user ||--o{ queue_token : "발급"
-    user ||--|| user_balance : "소유"
-    user_balance ||--o{ balance_history : "충전/사용 관리"
+    user ||--|| balance : "소유"
+    balance ||--o{ balance_history : "충전/사용 관리"
     concert ||--o{ concert_schedule : "일정관리"
     concert_schedule ||--o{ seat : "좌석관리"
     seat ||--o{ reservation : "예약"
