@@ -232,7 +232,7 @@ erDiagram
         datetime activated_at
     }
 
-    user_balance {
+    balance {
         bigint id PK
         bigint user_id "unique_key"
         bigint balance
