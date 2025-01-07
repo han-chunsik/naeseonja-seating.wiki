@@ -254,7 +254,7 @@ erDiagram
     concert_schedule {
         bigint id PK
         bigint concert_id
-        datetime schedule_date
+        date schedule_date
         enum status "ENUM('Scheduled', 'Available', 'SoldOut')"
     }
 
