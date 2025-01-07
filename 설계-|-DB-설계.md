@@ -227,7 +227,7 @@ erDiagram
         bigint id PK
         bigint user_id
         varchar(36) token
-        enum token_status "ENUM('Waiting', 'Available', 'Expired')"
+        enum status "ENUM('Waiting', 'Available', 'Expired')"
         datetime created_at
         datetime activated_at
     }
