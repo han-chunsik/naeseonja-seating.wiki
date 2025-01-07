@@ -260,7 +260,7 @@ erDiagram
     seat {
         bigint id PK
         bigint concert_schedule_id
-        varchar(20) seat_number
+        int seat_number
         enum seat_status "ENUM('Available', 'NotAvailable')"
         bigint price
     }
