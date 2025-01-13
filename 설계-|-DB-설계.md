@@ -207,7 +207,7 @@ CREATE TABLE reservations (
 |---|------|
 |콘서트|UID, 콘서트 명|
 |콘서트 일정|UID, 콘서트UID, 콘서트 일정, 예약가능여부(scheduled, available, soldout)| 
-|좌석|UID, 콘서트 일정UID, 좌석 번호, 좌석 상태(available, NotAvailable), 가격|
+|좌석|UID, 콘서트 일정UID, 좌석 번호, 가격|
 |예약(통합)|UID, 예약 좌석UID, 예약자UID, 예약 상태(hold, expired, reserved), 임시 예약 시간, 예약 만료 시간, 예약 확정 시간, 가격|
 |대기열 토큰|UID, 사용자UID, 토큰, 토큰 상태 (Waiting, available, expired), 생성일자, 만료일자, 활성일자|
 |사용자|UID, 이름|
@@ -262,7 +262,6 @@ erDiagram
         bigint id PK
         bigint concert_schedule_id
         int seat_number
-        enum status "ENUM('Available', 'NotAvailable')"
         bigint price
     }
 
