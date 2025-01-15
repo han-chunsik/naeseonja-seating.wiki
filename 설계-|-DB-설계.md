@@ -262,6 +262,7 @@ erDiagram
         bigint id PK
         bigint concert_schedule_id
         int seat_number
+        enum status "ENUM('AVAILABLE', 'NOT_AVAILABLE')"
         bigint price
     }
 
