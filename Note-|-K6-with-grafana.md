@@ -68,4 +68,5 @@ docker-compose -f docker-compose-k6.yml run k6 run /scripts/test.js
 ```
 
 ### 테스트 실행 후 결과
+<img width="824" alt="image" src="https://github.com/user-attachments/assets/e6028994-5e1e-4509-98e6-fab1018b239b" />
 <img width="1439" alt="image" src="https://github.com/user-attachments/assets/b947164b-f592-49fd-b7cc-9389560d969b" />
