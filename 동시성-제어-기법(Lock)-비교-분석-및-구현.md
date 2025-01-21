@@ -219,7 +219,7 @@ public interface BalanceRepository extends JpaRepository<Balance, Long> {
     @Query("SELECT b FROM Balance b WHERE b.userId = :userId")
     Optional<Balance> findFirstByUserIdWithLock(@Param("userId") Long userId);
 }
-```
+``` 
 
 2. 좌석 상태 변경 전 현재 좌석의 상태를 조회하는 쿼리에 비관적 락 적용
 ```java
@@ -241,7 +241,21 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
     @Query("SELECT s FROM Seat s WHERE s.id = :id")
     Optional<Seat> findSeatByIdWithLock(Long id);
 }
-```
+``` 
+
+위와같이 조회 쿼리에 비관적 락을 적용할 경우 각 기능은 다음과 같은 흐름으로 동시성 제어가 가능해집니다.
+
+| Time | Transaction 1                          | Transaction 2                      |
+|----------|-----------------------------------------------|-----------------------------------------------|
+| _t1_       | `읽기` `findFirstByUserIdWithLock` 호출, 락 획득        | `읽기` `findFirstByUserIdWithLock` 호출, 대기 상태       |
+| _t2_       | 잔액 충전 로직 실행       | `대기` (트랜잭션 A의 락 해제 대기)                |
+| _t3_       | `쓰기` 충전된 잔액을 저장   | `대기` (트랜잭션 A의 락 해제 대기)                |
+| _t4_       | `쓰기`충전 히스토리 저장 | `대기` (트랜잭션 A의 락 해제 대기)                |
+| _t5_       | `커밋` 락 해제               | 락 획득 후 `findFirstByUserIdWithLock` 실행      |
+| _t6_       | -                                             | 잔액 충전 로직 실행      |
+| _t7_       | -                                             | `쓰기` 충전된 잔액을 저장    |
+| _t8_       | -                                             | `쓰기`충전 히스토리 저장 |
+| _t9_       | -                                             | `커밋` 락 해제              |
 
 ## ▪️ Distributed Lock(분산 락)
 
