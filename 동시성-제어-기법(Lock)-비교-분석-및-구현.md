@@ -244,6 +244,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 ``` 
 
 위와같이 조회 쿼리에 비관적 락을 적용할 경우 각 기능은 다음과 같은 흐름으로 동시성 제어가 가능해집니다.
+1. 포인트 충전/사용
 
 | Time | Transaction 1                          | Transaction 2                      |
 |----------|-----------------------------------------------|-----------------------------------------------|
@@ -256,6 +257,9 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t7_       | -                                             | `쓰기` 충전된 잔액을 저장    |
 | _t8_       | -                                             | `쓰기`충전 히스토리 저장 |
 | _t9_       | -                                             | `커밋` 락 해제              |
+
+2. 좌석 선점
+
 
 ## ▪️ Distributed Lock(분산 락)
 
