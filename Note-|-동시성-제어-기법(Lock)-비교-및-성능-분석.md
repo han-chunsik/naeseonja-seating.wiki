@@ -185,7 +185,7 @@ DB 트랜잭션에서 적절한 격리 수준을 설정하지 않으면, 여러 
 
 <br/>
 
-> **Redis - redlock
+> **Redis - redlock**
 > 
 
 <br/>
