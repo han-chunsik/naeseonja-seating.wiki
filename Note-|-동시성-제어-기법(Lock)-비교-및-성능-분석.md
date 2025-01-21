@@ -2,7 +2,7 @@
 >  
 > - **운영 체제**: macOS  
 > - **데이터베이스**: MySQL, Redis (분산 락용)  
-> - **성능 분석**: k6  
+> - **성능 분석 및 시각화**: k6, grafana  
 > - **개발 환경**: IntelliJ IDEA (Java 웹 개발)  
 
 <br/>
