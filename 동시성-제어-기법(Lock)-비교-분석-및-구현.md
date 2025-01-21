@@ -183,10 +183,11 @@ DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방�
 <br/>
 
 # ◾️ 구현 및 적용
-> - Java17/Spring Boot 3.4.1
-> - Mysql/Hibernate/redis
+> - Java17 / Spring Boot 3.4.1
+> - Mysql / Hibernate / redis
 
 ## ▪️ Optimistic Lock(낙관적 락)
+
 
 ## ▪️ Pessimistic Lock(비관적 락)
 
