@@ -189,7 +189,59 @@ DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방�
 ## ▪️ Optimistic Lock(낙관적 락)
 
 
-## ▪️ Pessimistic Lock(비관적 락)
+## ▪️ Pessimistic Lock(비관적 락) 
+- JPA의 `@Lock` 어노테이션 활용
+- LockModeType: `PESSIMISTIC_READ`, `PESSIMISTIC_WRITE` 사용 
+
+| **구분**               | **PESSIMISTIC_READ**                        | **PESSIMISTIC_WRITE**                      |
+|-------------------------|---------------------------------------------|--------------------------------------------|
+| **목적**               | 읽기 작업 중 다른 트랜잭션의 변경 방지     | 쓰기 작업 중 다른 트랜잭션의 읽기/쓰기 방지 |
+| **락 유형**            | **공유 락 (Shared Lock)**                  | **배타적 락 (Exclusive Lock)**             |
+| **다른 트랜잭션 접근** | 읽기만 가능, 쓰기는 불가                    | 읽기와 쓰기 모두 불가                      |
+
+1. 포인트 충전 및 사용 전 사용자의 기존 잔액을 조회하는 쿼리에 비관적 락 적용
+```java
+package kr.hhplus.be.server.balance.domain.repository;
+
+import jakarta.persistence.LockModeType;
+import kr.hhplus.be.server.balance.domain.model.Balance;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface BalanceRepository extends JpaRepository<Balance, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Balance b WHERE b.userId = :userId")
+    Optional<Balance> findFirstByUserIdWithLock(@Param("userId") Long userId);
+}
+```
+
+2. 좌석 상태 변경 전 현재 좌석의 상태를 조회하는 쿼리에 비관적 락 적용
+```java
+package kr.hhplus.be.server.concert.domain.repository;
+
+import jakarta.persistence.LockModeType;
+import kr.hhplus.be.server.concert.domain.model.Seat;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE) 
+    @Query("SELECT s FROM Seat s WHERE s.id = :id")
+    Optional<Seat> findSeatByIdWithLock(Long id);
+}
+```
 
 ## ▪️ Distributed Lock(분산 락)
 
