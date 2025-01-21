@@ -209,6 +209,6 @@ DB 트랜잭션에서 적절한 격리 수준을 설정하지 않으면, 여러 
 
 <br/>
 
-# ◾️ 참고
+# ◾️ 참고 글
 - [Grafana k6으로 부하 테스트하고 시각화하기](https://velog.io/@heka1024/Grafana-k6%EC%9C%BC%EB%A1%9C-%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8%ED%95%98%EA%B8%B0)
 - [Redis가 제공하는 RedLock을 알아보자](https://medium.com/sjk5766/redis%EA%B0%80-%EC%A0%9C%EA%B3%B5%ED%95%98%EB%8A%94-redlock%EC%9D%84-%EC%95%8C%EC%95%84%EB%B3%B4%EC%9E%90-2feb7278411e)
