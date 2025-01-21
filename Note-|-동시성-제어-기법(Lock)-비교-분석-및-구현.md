@@ -111,7 +111,7 @@ DB 트랜잭션에서 적절한 격리 수준을 설정하지 않으면, 아직 
 락은 동시성 제어를 위한 기법 중 하나로, 자주 사용되는 3가지 방식이 있습니다.
 
 ## ▪️ DB Lock
-DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방법입니다. 두 가지 주요 방식이 있습니다.
+DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방법입니다.
 ### _1. Optimistic Lock(낙관적 락)_
 낙관적 락은 데이터 충돌이 드물다고 가정하며, 데이터를 수정할 때 충돌 여부를 검증하는 방식입니다. 보통 버전 번호나 타임스탬프를 사용해 데이터의 변경 전후를 비교합니다.
 
@@ -206,3 +206,9 @@ DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방�
 # ◾️ 참고 글
 - [Grafana k6으로 부하 테스트하고 시각화하기](https://velog.io/@heka1024/Grafana-k6%EC%9C%BC%EB%A1%9C-%EB%B6%80%ED%95%98-%ED%85%8C%EC%8A%A4%ED%8A%B8%ED%95%98%EA%B8%B0)
 - [Redis가 제공하는 RedLock을 알아보자](https://medium.com/sjk5766/redis%EA%B0%80-%EC%A0%9C%EA%B3%B5%ED%95%98%EB%8A%94-redlock%EC%9D%84-%EC%95%8C%EC%95%84%EB%B3%B4%EC%9E%90-2feb7278411e)
+
+# ◾️ 좀 더 공부해 볼 키워드
+- redlock
+- redis 자료구조
+- Zip List, Skip List
+- Curcuit Breaker
