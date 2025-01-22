@@ -295,7 +295,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 |_t6_     | 이후 로직 실행                                  | 좌석 비활성화 로직 실행|
 | _t7_   | -                                   | 좌석 상태 검증 (좌석 상태 == NOT_AVAILABLE)        |
 | _t8_  | -                                             | 예약 불가 메시지 반환 (`ConcertException`)     |
-| _t9_   | -                                             | `종료`, 락 해제                                 |
+| _t9_   | -                                             | `종료` 락 해제                                 |
 
 
 ## ▪️ Distributed Lock(분산 락)
