@@ -283,7 +283,18 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t8_       | -                                             | `쓰기`충전 히스토리 저장 |
 | _t9_       | -                                             | `커밋` 락 해제              |
 
-2. 좌석 선점
+2. 좌석 선점  
+
+| Time | Transaction 1                                 | Transaction 2                                  |
+|------|-----------------------------------------------|-----------------------------------------------|
+| _t1ㅍ   | `읽기` `findSeatByIdWithLock` 호출, 락 획득     | `읽기` `findSeatByIdWithLock` 호출, 대기 상태    |
+| _t2_   | 좌석 비활성화 로직 실행                          | `대기` (트랜잭션 1의 락 해제 대기)               |
+| _t3_   | 좌석 상태 검증 (좌석 상태 == AVAILABLE)      | `대기` (트랜잭션 1의 락 해제 대기)               |
+| _t4_   | `쓰기` 좌석 상태 = NOT_AVAILABLE            | `대기` (트랜잭션 1의 락 해제 대기)               |
+| _t5_   | `커밋` 락 해제                                   | `읽기` `findSeatByIdWithLock` 호출, 락 획득      |
+| _t6_   | -                                             | 좌석 상태 검증 (좌석 상태 == NOT_AVAILABLE)        |
+| _t7_   | -                                             | 예약 불가 메시지 반환 (`ConcertException`)     |
+| _t8_   | -                                             | `종료`, 락 해제                                 |
 
 
 ## ▪️ Distributed Lock(분산 락)
