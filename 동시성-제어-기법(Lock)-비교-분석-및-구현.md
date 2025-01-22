@@ -292,9 +292,10 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t3_   | 좌석 상태 검증 (좌석 상태 == AVAILABLE)      | `대기` (트랜잭션 1의 락 해제 대기)               |
 | _t4_   | `쓰기` 좌석 상태 = NOT_AVAILABLE            | `대기` (트랜잭션 1의 락 해제 대기)               |
 | _t5_   | `커밋` 락 해제                                   | `읽기` `findSeatByIdWithLock` 호출, 락 획득      |
-| _t6_   | -                                             | 좌석 상태 검증 (좌석 상태 == NOT_AVAILABLE)        |
-| _t7_   | -                                             | 예약 불가 메시지 반환 (`ConcertException`)     |
-| _t8_   | -                                             | `종료`, 락 해제                                 |
+|_t6_     | 이후 로직 실행                                  | 좌석 비활성화 로직 실행|
+| _t7_   | -                                   | 좌석 상태 검증 (좌석 상태 == NOT_AVAILABLE)        |
+| _t8_  | -                                             | 예약 불가 메시지 반환 (`ConcertException`)     |
+| _t9_   | -                                             | `종료`, 락 해제                                 |
 
 
 ## ▪️ Distributed Lock(분산 락)
