@@ -319,7 +319,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 }
 ```
 
-### 동시성 제어 흐름 
+## ▪️ 동시성 제어 흐름 
 
 ### _1. 포인트 충전/사용: 같은 사용자의 잔액을 동시에 2번 충전하는 경우_ 
 
@@ -340,6 +340,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 
 ### _2. 좌석 선점: 여러 사용자가 하나의 좌석을 동시에 선점하려는 경우_ 
 
+---
 
 ## ▪️ Pessimistic Lock(비관적 락) 
 > **동시성 통합 테스트 성공 여부**   
@@ -398,7 +399,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 }
 ``` 
 
-### 동시성 제어 흐름
+## ▪️ 동시성 제어 흐름
 ### _1. 포인트 충전/사용: 같은 사용자의 잔액을 동시에 2번 충전하는 경우_
 
 | Time | Transaction 1                          | Transaction 2                      |
@@ -427,6 +428,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t8_  | -                                             | 예약 불가 메시지 반환 (`ConcertException`)     |
 | _t9_   | -                                             | `종료` 락 해제                                 |
 
+---
 
 ## ▪️ Distributed Lock(분산 락)
 
