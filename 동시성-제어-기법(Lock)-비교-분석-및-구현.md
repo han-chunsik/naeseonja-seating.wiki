@@ -414,7 +414,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t2_       | 잔액 충전 로직 실행       | `대기` (트랜잭션 A의 락 해제 대기)                |
 | _t3_       | `쓰기` 충전된 잔액을 저장   | `대기` (트랜잭션 A의 락 해제 대기)                |
 | _t4_       | `쓰기`충전 히스토리 저장 | `대기` (트랜잭션 A의 락 해제 대기)                |
-| _t5_       | `커밋` 락 해제               | 읽기 findFirstByUserIdWithLock 호출, 락 획득      |
+| _t5_       | `커밋` 락 해제               | `읽기` findFirstByUserIdWithLock 호출, 락 획득      |
 | _t6_       | -                                             | 잔액 충전 로직 실행      |
 | _t7_       | -                                             | `쓰기` 충전된 잔액을 저장    |
 | _t8_       | -                                             | `쓰기`충전 히스토리 저장 |
