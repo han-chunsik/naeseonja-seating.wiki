@@ -218,8 +218,8 @@ DB Lock은 데이터베이스 자체에서 데이터를 보호하기 위한 방�
 - LockModeType: `OPTIMISTIC` 사용 
 
 ### 1. 각 JPA Entity에 version 필드 추가
-```
-...java
+```java
+...
     @Version
     private Long version;
 ...
@@ -250,7 +250,49 @@ public interface BalanceRepository extends JpaRepository<Balance, Long> {
 
 현재 설계한 시스템에서는 동시 사용자에 대한 중복 충전/사용 요청을 허용하고 있기 때문에, 이러한 중복 요청으로 인해 실패하지 않도록 재시도 로직을 추가해야 합니다. 이를 해결하기 위해 Spring에서는 spring-retry 라이브러리의 `@Retryable` 어노테이션을 활용할 수 있습니다. 이 어노테이션을 사용하면 간편하게 재시도 로직을 적용할 수 있습니다.  
 <br/>
-하지만. `@Retryable`을 활용한 재시도 방식은 요청의 순서를 보장하지 않기 때문에, 순서 보장을 위한 추가적인 방안이 필요합니다. 이 경우, 낙관적 락을 사용하는 방식은 다른 트랜잭션이 개입할 가능성을 고려하지 않기 때문에, 이 요구사항에서는 낙관적 락을 사용하는 것이 적합하지 않다는 점을 확인할 수 있습니다.
+하지만. `@Retryable`을 활용한 재시도 방식은 요청의 순서를 보장하지 않기 때문에, 순서 보장을 위한 추가적인 방안이 필요합니다. 이 경우, 낙관적 락을 사용하는 방식은 다른 트랜잭션이 개입할 가능성을 고려하지 않기 때문에, 이 요구사항에서는 낙관적 락을 사용하는 것이 적합하지 않다는 점을 확인할 수 있습니다.  
+
+- spring-retry `@Retryable` 활용하여 재시도 적용하기
+1. 의존성 추가
+```java
+# build.gradle.kts
+...
+dependencies {
+	implementation("org.springframework.retry:spring-retry")
+	implementation("org.springframework:spring-aspects")
+}
+...
+```
+
+2. 활성화
+```java
+# ServerApplication.java
+...
+@EnableRetry
+public class ServerApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(ServerApplication.class, args);
+	}
+
+}
+...
+```
+
+3. 적용
+```java
+...
+    @Transactional
+    @Retryable(
+            retryFor = {ObjectOptimisticLockingFailureException.class},  // 재시도를 시도할 예외 유형
+            maxAttempts = 10, // 최대 재시도 횟수
+            backoff = @Backoff(100) // 재시도 시마다 100ms의 대기 시간
+    )
+    public BalanceChargeResult chargeBalance(long userId, long amount) {
+...
+```
+
+> `@Retryable`은 트랜잭션이 롤백되기 전에 재시도를 처리해야 하므로, 트랜잭션보다 먼저 적용되어야 하지만, 기본 order 설정이 트랜잭션보다 우선순위가 낮아 별도로 order 값을 지정하지 않아도 됩니다. 재시도를 트랜잭션 롤백 전에 처리해야하는 이유는, 트랜잭션이 롤백된 후는 이미 실패한 상태에서 재시도가 이루어지므로, 롤백되지 않은 상태에서 작업을 복구하기 위해서 입니다.
 
 ### 3. 좌석 상태 변경 전 현재 좌석의 상태를 조회하는 쿼리에 낙관적 락 적용
 ```java
