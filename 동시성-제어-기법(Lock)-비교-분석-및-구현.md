@@ -329,7 +329,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 | _t2_   | 잔액 충전 로직 실행                                | 잔액 충전 로직 실행                           |
 | _t3_   | `쓰기` 충전된 잔액을 저장                           | `쓰기` 충전된 잔액을 저장 |
 | _t4_   | `쓰기` 충전 히스토리 저장                           | `쓰기` 충전 히스토리 저장               |
-| _t5_   | `커밋` 버전 정보 일치하므로 커밋 (버전 +1)              |`커밋` 버전 정보 불일치하므로 롤백                       |
+| _t5_   | `커밋` 버전 정보 일치하므로 커밋 (버전 +1)              |`커밋` 버전 정보 불일치하므로 에러 발생                       |
 | _t6_   | -                                               | `재시도` `읽기` `findFirstByUserId` 호출(version=1)   |
 | _t7_   | -                                               | 잔액 충전 로직 실행     |
 | _t8_   | -                                               | `쓰기` 충전된 잔액을 저장 |
@@ -338,6 +338,19 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 
 
 ### _2. 좌석 선점: 여러 사용자가 하나의 좌석을 동시에 선점하려는 경우_ 
+
+| Time | Transaction 1                                 | Transaction 2                                  |Transaction 3|
+|------|-----------------------------------------------|-----------------------------------------------|---|
+| _t1_   | `읽기` `findSeatByIdWithLock` 호출,(version=0)| `읽기` `findSeatByIdWithLock` 호출, (version=0)  |-|
+| _t2_   | 좌석 비활성화 로직 실행                          | 좌석 비활성화 로직 실행                             |-|
+| _t3_   | 좌석 상태 검증 (좌석 상태 == AVAILABLE)      | 좌석 상태 검증 (좌석 상태 == AVAILABLE)                 |-|
+| _t4_   | `쓰기` 좌석 상태 = NOT_AVAILABLE            | `쓰기` 좌석 상태 = NOT_AVAILABLE                    |-|
+| _t5_   | `커밋` 버전 정보 일치하므로 커밋 (버전 +1)        | `커밋` 버전 정보 불일치 하므로 에러 발생               |-|
+|_t6_     | 이후 로직 실행                                  | -                                         |`읽기` `findSeatByIdWithLock` 호출, (version=1)|
+|_t7_|-|-|좌석 비활성화 로직 실행|
+|_t8_|-|-|좌석 상태 검증 (좌석 상태 == NOT_AVAILABLE)|
+|_t9_|-|-|방어 로직에 의해 에러발생|
+
 
 ---
 
