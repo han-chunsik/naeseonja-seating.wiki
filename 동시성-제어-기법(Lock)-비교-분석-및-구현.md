@@ -327,7 +327,7 @@ public class ServerApplication {
 ...
 ```
 
-> `@Retryable`은 트랜잭션이 롤백되기 전에 재시도를 처리해야 하므로, 트랜잭션보다 먼저 적용되어야 하지만, 기본 order 설정이 트랜잭션보다 우선순위가 낮아 별도로 order 값을 지정하지 않아도 됩니다.  
+> `@Retryable`은 트랜잭션이 롤백되기 전에 재시도를 처리해야 하므로, 트랜잭션보다 먼저 적용되어야 하지만, 기본 order 설정이 트랜잭션보다 우선순위가 높아 먼저 수행되므로, 별도 order 값을 지정하지 않아도 됩니다.  
     
 > **_Q. 재시도를 트랜잭션 롤백 전에 처리해야하는 이유는 무엇일까요?_**    
 > A. 트랜잭션이 롤백된 후는 이미 실패한 상태에서 재시도가 이루어지므로, 롤백되지 않은 상태에서 작업을 복구하기 위해서 입니다.   
@@ -496,7 +496,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 > A. 코드 중복을 줄이고, 비즈니스 로직과 락 처리를 분리하기 위함이며, 분산락 획득과 해제 로직을 공통으로 처리하면, 여러 메서드에서 락을 일관되게 사용할 수 있습니다.    
 
 ### 1. Redis 세팅  
-- redis docker-compose 파일 작성. 
+- redis docker-compose 파일 작성   
 ```yaml
 services:
   redis:
@@ -659,7 +659,7 @@ public class DistributedLockAop {
 
         try {
             log.info("작업가능");
-            return joinPoint.proceed(); // 실제 비즈니스 로직 실행
+            return joinPoint.proceed(); // 비즈니스 로직 실행
         } finally {
             // 락이 현재 스레드에서 잡혀 있다면 해제
             if (lock.isLocked() && lock.isHeldByCurrentThread()) {
@@ -721,6 +721,98 @@ public class DistributedLockKeyParser {
         concertSeatRepository.save(seat);
     }
 ...
+```  
+
+- (Optional) 분산락 적용한 서비스 트랜잭션 전파 방지 (분산락 어노테이션 적용 시 새로운 트랜잭션으로 시작되도록 구현)
+> 각 도메인 서비스에 `@Transactional` 어노테이션을 적용 후 해당 서비스를 호출하는 클래스(어플리케이션 서비스)에서도 `@Transactional`을 적용하고 있다면, 도메인 서비스의 트랜잭션이 어플리케이션 서비스의 트랜잭션에 포함되어 롤백 시 락이 해제되지 않아 교착 상태가 발생할 수 있으며, 트랜잭션의 격리 수준에 따라 예기치 않은 결과가 반환될 수 있습니다.  
+
+```java
+package kr.hhplus.be.server.common.aop;
+
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+public class AopForTransaction {
+    // 새로운 트랜잭션을 시작하고, 주어진 joinPoint를 반환
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Object proceed(final ProceedingJoinPoint joinPoint) throws Throwable {
+        return joinPoint.proceed();
+    }
+}
+```
+
+```java
+# 분산락 AOP 구현 수정
+## 기존
+...
+// 비즈니스 로직 수행
+return joinPoint.proceed();
+...
+
+## 변경
+...
+// 접근 제한자 추가
+    private final AopForTransaction aopForTransaction;
+...
+
+...
+// 새로운 트랜잭션을 시작하여 비즈니스 로직을 수행할 수 있도록 return 변경
+return aopForTransaction.proceed(joinPoint);
+...
+```  
+
+- (Optional) 분산락 어노테이션 설정 시 lock 타입 설정할 수 있도록 수정
+> Redisson에서는 여러가지 lock 매커니즘을 제공하는데, 그 중 일반적인 분산 잠금을 제공하는 `getLock` 과 공정한 분산 잠금을 제공하는 `getFairLock` 이 주로 사용되는데, 각 잠금의 특징은 다음과 같습니다.
+> - `getLock`: lock 요청 순서가 보장되지 않지만, 성능이 좋습니다. 
+> - `getFairLock`: lock 요청 순서가 보장됩니다. 일반 분산락에 비해 성능이 낮습니다.  
+
+```java
+# `@DistributedLock` 에서 사용할 파라미터 추가
+...
+    /**
+     * 락의 타입 (default - NORMAL)
+     * FAIR: getFairLock
+     * NORMAL: getLock
+     */
+    LockType lockType() default LockType.NORMAL;
+
+    enum LockType {
+        FAIR,
+        NORMAL
+    }
+...
+```
+
+```java
+# 분산락 AOP 구현 수정
+## 기존
+...
+        RLock lock = redissonClient.getFairLock(lockKey);
+...
+## 변경
+...
+        RLock lock;
+        if (distributedLock.lockType() == DistributedLock.LockType.NORMAL) {
+            lock = redissonClient.getLock(lockKey);
+        } else {
+            lock = redissonClient.getFairLock(lockKey);
+        }
+...
+```  
+
+```java
+# 옵션 설정하여 적용
+...
+    @DistributedLock(key = "'balance:' + #userId", lockType = DistributedLock.LockType.FAIR)
+    @Transactional
+    public BalanceChargeResult chargeBalance(long userId, long amount) {
+        // 비즈니스 로직
+    }
+...
+
 ```
 
 ## ▪️ 동시성 제어 흐름
@@ -742,13 +834,21 @@ public class DistributedLockKeyParser {
 Release Time: 보통 1초에서 5초 정도로 설정하여, 락이 너무 오래 유지되지 않도록 하여 다른 트랜잭션이 리소스를 사용할 수 있도록 합니다. 이 시간은 락을 점유하고 있는 작업이 완료되는 시간을 기준으로 설정해야 합니다.
 >  
 > **_Q. 트랜잭션보다 먼저 락을 획득하고, 트랜잭션보다 나중에 락을 해제해야하는 이유는 무엇일까요?_**  
->  (Propagation.REQUIRES_NEW) 설정으로 독립적으로 트랜잭션을 수행해야한다는 내용 추가 필요
+> A. 락을 먼저 획득하면 데이터 정합성을 보장할 수 있습니다. 락보다 트랜잭션의 시작이나 해제가 우선 될경우 다음과 같은 동시성 이슈가 발생할 수 있습니다.  
+> - 요청1, 요청2 동시 요청
+> - 요청1이 A를 10으로 읽음
+> - 요청1이 A에 1을 더하고 락 해제 (A는 11)
+> - 요청2가 A를 읽음 (여전히 10)
+> - 요청2가 A에 1을 더하고 커밋 (DB에 A는 11)  
 >  
-> **_Q. 분산락을 사용할 때, 순차 요청을 보장할 수 있는 방법은 무엇일까요?_**  
->  공정락 사용하는 이유
->  
-> **_Q. redis 서버가 늘어났을 경우 락을 보장하는 방법은 무엇일까요?_**  
-> hash 써서하는 내용 포함 
+> 결과: 요청2는 A를 10으로 읽었지만, DB에는 A가 11로 반영(데이터 정합성 이슈 발생)  
+
+
+
+<br/>
+
+# ◾️ 검증
+
 
 <br/>
 
