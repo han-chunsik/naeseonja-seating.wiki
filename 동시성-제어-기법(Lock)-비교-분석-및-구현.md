@@ -726,10 +726,6 @@ public class DistributedLockKeyParser {
 
 <br/>
 
-# ◾️ 성능 테스트
-
-<br/>
-
 # ◾️ 결론
 
 <br/>
