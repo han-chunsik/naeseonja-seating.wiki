@@ -477,7 +477,14 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 
 ---
 
-## ▪️ Distributed Lock(분산 락) 
+## ▪️ Distributed Lock(분산 락)  
+ 
+> **동시성 통합 테스트 성공 여부**   
+> 포인트 충전: ✅    
+> 좌석 선점: ✅     
+
+- `Redisson`을 활용한 분산락 구현. 
+
 분산 락을 구현하기 위한 라이브러리로는 **Lettuce**와 **Redisson**이 있습니다. **Lettuce**는 spin lock 방식으로 락을 해제하는 방법을 채택하는데, 이 방식은 락 해제 여부를 주기적으로 확인해야 하므로 시스템에 부하를 줄 수 있습니다. 반면, **Redisson**은 pub-sub 구조를 활용해 락이 해제되었을 때 대기 중인 스레드들에게 실시간으로 이를 알리기 때문에, 부하를 줄이면서도 효율적이고 안정적인 락 관리를 제공합니다.
 
 특히 **Redisson**은 분산 시스템에서 요구되는 다양한 기능들을 내장하고 있어, 복잡한 분산 환경에서도 유용하게 사용될 수 있습니다. 이러한 이유로, **Redisson**을 활용한 분산 락 구현을 통해 효율적인 동시성 제어와 안정성을 확보하고자 했습니다.
