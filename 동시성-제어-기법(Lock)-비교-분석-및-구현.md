@@ -925,6 +925,238 @@ Release Time: 보통 1초에서 5초 정도로 설정하여, 락이 너무 오�
 
 # ◾️ 검증
 
+제한된 리소스 환경에서 각 동시성 요청의 성능 분석을 위해 DB 커넥션 풀을 줄여 테스트를 진행해보았습니다.
+
+> **테스트 환경** 
+> - K6 / grafana / Mysql / redis 
+
+## ▪️ 테스트 준비  
+> 테스트를 위해 임시로 토큰 검증 로직을 건너띄도록 수정 후 진행  
+> 눈에띄는 성능 확인을 위해 동시에 많은 요청이 있을 수 있는 "좌석 선점" 요청 테스트
+### _K6 실행_
+- docker-compose 작성
+```
+version: '3.4'
+
+networks:
+  k6:
+  grafana:
+
+services:
+  influxdb:
+    image: influxdb:1.8
+    networks:
+      - k6
+      - grafana
+    ports:
+      - "8086:8086"
+    environment:
+      - INFLUXDB_DB=k6
+
+  grafana:
+    image: grafana/grafana:9.3.8
+    networks:
+      - grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_BASIC_ENABLED=false
+    volumes:
+      - ./grafana:/etc/grafana/provisioning/
+
+  k6:
+    image: grafana/k6:latest
+    networks:
+      - k6
+    ports:
+      - "6565:6565"
+    environment:
+      - K6_OUT=influxdb=http://influxdb:8086/k6
+    volumes:
+      - ./k6:/scripts
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+```
+
+- 실행
+```
+docker-compose -f ./docker-compose-k6.yml up -d
+```
+
+### _DB 커넥션 풀 수정(mysql)_  
+- `my.cnf` 파일 작성 
+```
+[mysqld]
+max_connections = 10
+```
+- docker compose 파일 수정
+```
+...
+    volumes:
+      - ./data/mysql/:/var/lib/mysql
+      - ./mysql/my.cnf:/etc/mysql/conf.d/custom.cnf
+...
+```  
+
+- mysql 컨테이너 재시작
+```
+docker-compose up -d
+```
+- 커넥션 풀 확인
+```
+SHOW VARIABLES LIKE 'max_connections';
+```  
+
+<img width="411" alt="image" src="https://github.com/user-attachments/assets/54afac95-92bc-4a40-8a3f-9aa848cb22bd" />
+
+### _테스트 데이터 추가_
+- 콘서트, 콘서트 좌석(50개), 사용자 잔액(100명의 사용자 30000씩) 
+
+### _K6 테스트 실행파일 작성_  
+> 100명의 사용자가 30초 동안 동시에 특정 좌석 예약 API에 예약 요청을 보내도록 작성
+```javascript
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+
+export let options = {
+    vus: 100, // 가상 사용자 수
+    duration: '30s', // 테스트 지속 시간
+};
+
+export default function () {
+    const userId = `${__VU}`; // __VU는 현재 가상 사용자 번호
+    const seatId = '107'; // 좌석 ID
+
+    // 예약 요청을 보냄
+    const url = `http://host.docker.internal:8080/api/v1/reservation/temporary`;
+    const payload = JSON.stringify({
+        seatId: seatId,
+        userId: userId,
+    });
+
+    const reservationResponse = http.post(url, payload, {
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `test`, // 발급받은 토큰을 헤더에 포함
+        },
+    });
+
+    check(reservationResponse, {
+        '예약 요청 성공': (r) => r.status === 200,
+    });
+}
+
+```  
+
+### _K6 테스트 실행_
+> 낙관락, 비관적락, 분산락을 적용한 브런치로 변경해가면서 테스트 진행  
+```
+docker-compose -f docker-compose-k6.yml run k6 run /scripts/test.js
+``` 
+
+### _테스트 결과_
+
+- **분산락**
+```
+     execution: local
+        script: /scripts/test.js
+        output: InfluxDBv1 (http://influxdb:8086)
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m0s max duration (incl. graceful stop):
+              * default: 100 looping VUs for 30s (gracefulStop: 30s)
+
+
+     ✗ 예약 요청 성공
+      ↳  0% — ✓ 1 / ✗ 16457
+
+     checks.........................: 0.00%  1 out of 16458
+     data_received..................: 3.5 MB 102 kB/s
+     data_sent......................: 3.7 MB 107 kB/s
+     http_req_blocked...............: avg=75.31ms  min=2.08µs   med=230.45µs max=13.1s    p(90)=357.06µs p(95)=460.57µs
+     http_req_connecting............: avg=75.28ms  min=0s       med=210.79µs max=13.1s    p(90)=322.91µs p(95)=416.29µs
+     http_req_duration..............: avg=128.81ms min=1.44ms   med=119ms    max=1.1s     p(90)=261.72ms p(95)=359.4ms 
+       { expected_response:true }...: avg=254.06ms min=254.06ms med=254.06ms max=254.06ms p(90)=254.06ms p(95)=254.06ms
+     http_req_failed................: 99.99% 16457 out of 16458
+     http_req_receiving.............: avg=56.92µs  min=16.54µs  med=39.89µs  max=2.12ms   p(90)=106.12µs p(95)=136.41µs
+     http_req_sending...............: avg=22.92µs  min=3.79µs   med=14.7µs   max=3.49ms   p(90)=37.59µs  p(95)=62.71µs 
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=128.73ms min=1.38ms   med=118.93ms max=1.1s     p(90)=261.64ms p(95)=359.34ms
+     http_reqs......................: 16458  478.05475/s
+     iteration_duration.............: avg=204.21ms min=1.64ms   med=119.82ms max=13.16s   p(90)=270.75ms p(95)=370.27ms
+     iterations.....................: 16458  478.05475/s
+     vus............................: 74     min=74             max=100
+     vus_max........................: 100    min=100            max=100
+
+
+running (0m34.4s), 000/100 VUs, 16458 complete and 0 interrupted iterations
+default ✓ [======================================] 100 VUs  30s
+```
+
+- **낙관적락**
+```
+     ✗ 예약 요청 성공
+      ↳  0% — ✓ 1 / ✗ 16488
+
+     checks.........................: 0.00%  1 out of 16489
+     data_received..................: 3.5 MB 88 kB/s
+     data_sent......................: 3.7 MB 92 kB/s
+     http_req_blocked...............: avg=65.76ms  min=0s       med=228.33µs max=19.53s   p(90)=444.36µs p(95)=608.34µs
+     http_req_connecting............: avg=65.74ms  min=0s       med=212.37µs max=19.53s   p(90)=414.39µs p(95)=562.85µs
+     http_req_duration..............: avg=59.7ms   min=0s       med=51.76ms  max=687.69ms p(90)=103.9ms  p(95)=129.7ms 
+       { expected_response:true }...: avg=202.91ms min=202.91ms med=202.91ms max=202.91ms p(90)=202.91ms p(95)=202.91ms
+     http_req_failed................: 99.99% 16488 out of 16489
+     http_req_receiving.............: avg=45.15µs  min=0s       med=28.2µs   max=4.58ms   p(90)=90.54µs  p(95)=128.15µs
+     http_req_sending...............: avg=19.64µs  min=0s       med=9.79µs   max=4.24ms   p(90)=31.84µs  p(95)=63.6µs  
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=59.64ms  min=0s       med=51.7ms   max=687.64ms p(90)=103.85ms p(95)=129.65ms
+     http_reqs......................: 16489  413.259248/s
+     iteration_duration.............: avg=231.07ms min=1.53ms   med=52.24ms  max=30s      p(90)=105.82ms p(95)=140.67ms
+     iterations.....................: 16489  413.259248/s
+     vus............................: 58     min=58             max=100
+     vus_max........................: 100    min=100            max=100
+
+
+running (0m39.9s), 000/100 VUs, 16489 complete and 0 interrupted iterations
+default ✓ [======================================] 100 VUs  30s
+```
+
+- **비관적락**
+```
+     execution: local
+        script: /scripts/test.js
+        output: InfluxDBv1 (http://influxdb:8086)
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m0s max duration (incl. graceful stop):
+              * default: 100 looping VUs for 30s (gracefulStop: 30s)
+
+
+     ✗ 예약 요청 성공
+      ↳  0% — ✓ 1 / ✗ 16487
+
+     checks.........................: 0.00%  1 out of 16488
+     data_received..................: 3.5 MB 112 kB/s
+     data_sent......................: 3.7 MB 117 kB/s
+     http_req_blocked...............: avg=119.47ms min=1.5µs    med=252.73µs max=19.51s   p(90)=553.3µs  p(95)=786.96µs
+     http_req_connecting............: avg=119.44ms min=0s       med=234.37µs max=19.5s    p(90)=504.79µs p(95)=715.39µs
+     http_req_duration..............: avg=68.17ms  min=1.29ms   med=54.99ms  max=701.56ms p(90)=123.99ms p(95)=158.88ms
+       { expected_response:true }...: avg=356.18ms min=356.18ms med=356.18ms max=356.18ms p(90)=356.18ms p(95)=356.18ms
+     http_req_failed................: 99.99% 16487 out of 16488
+     http_req_receiving.............: avg=53.16µs  min=9.99µs   med=30.95µs  max=9.3ms    p(90)=102.32µs p(95)=142.66µs
+     http_req_sending...............: avg=32.92µs  min=3.54µs   med=11.62µs  max=5.06ms   p(90)=46.99µs  p(95)=81.32µs 
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=68.08ms  min=1.2ms    med=54.91ms  max=701.35ms p(90)=123.85ms p(95)=158.58ms
+     http_reqs......................: 16488  524.431941/s
+     iteration_duration.............: avg=187.73ms min=1.55ms   med=55.92ms  max=19.56s   p(90)=128.74ms p(95)=168.14ms
+     iterations.....................: 16488  524.431941/s
+     vus............................: 37     min=37             max=100
+     vus_max........................: 100    min=100            max=100
+
+
+running (0m31.4s), 000/100 VUs, 16488 complete and 0 interrupted iterations
+default ✓ [======================================] 100 VUs  30s
+```
 
 <br/>
 
