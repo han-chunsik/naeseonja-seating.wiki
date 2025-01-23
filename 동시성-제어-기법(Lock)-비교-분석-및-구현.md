@@ -477,7 +477,63 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 
 ---
 
-## ▪️ Distributed Lock(분산 락)
+## ▪️ Distributed Lock(분산 락) 
+분산 락을 구현하기 위한 라이브러리로는 **Lettuce**와 **Redisson**이 있습니다. **Lettuce**는 spin lock 방식으로 락을 해제하는 방법을 채택하는데, 이 방식은 락 해제 여부를 주기적으로 확인해야 하므로 시스템에 부하를 줄 수 있습니다. 반면, **Redisson**은 pub-sub 구조를 활용해 락이 해제되었을 때 대기 중인 스레드들에게 실시간으로 이를 알리기 때문에, 부하를 줄이면서도 효율적이고 안정적인 락 관리를 제공합니다.
+
+특히 **Redisson**은 분산 시스템에서 요구되는 다양한 기능들을 내장하고 있어, 복잡한 분산 환경에서도 유용하게 사용될 수 있습니다. 이러한 이유로, **Redisson**을 활용한 분산 락 구현을 통해 효율적인 동시성 제어와 안정성을 확보하고자 했습니다.
+
+> **분산락 구현을 AOP로 하는 이유?**
+> 코드 중복을 줄이고, 비즈니스 로직과 락 처리를 분리하기 위함이며, 분산락 획득과 해제 로직을 공통으로 처리하면, 여러 메서드에서 락을 일관되게 사용할 수 있음    
+
+### 1. Redis 세팅  
+- redis docker-compose 파일 작성. 
+```yaml
+services:
+  redis:
+    image: docker.io/bitnami/redis:7.4
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+      - REDIS_DISABLE_COMMANDS=FLUSHDB,FLUSHALL
+    ports:
+      - '6379:6379'
+    volumes:
+      - ./redis_data:/bitnami/redis/data
+
+volumes:
+  redis_data:
+    driver: local
+```  
+
+2. application.yml redis 정보 추가
+```
+# application.yml
+...
+---
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+...
+```   
+
+3. docker compose run
+```
+docker-compose -f ./docker-compose-redis.yml up -d
+```
+
+### 2. Redisson 분산락 구현. 
+- 의존성 추가
+```java
+...
+implementation("org.redisson:redisson-spring-boot-starter:3.27.0").  // redisson dependency 안에 spring-data-redis가 포함되어 있음
+...
+```  
+
+
+
+
+
 
 <br/>
 
