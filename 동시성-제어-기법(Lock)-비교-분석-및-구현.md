@@ -511,7 +511,7 @@ volumes:
     driver: local
 ```  
 
-2. application.yml redis 정보 추가
+- application.yml redis 정보 추가
 ```
 # application.yml
 ...
@@ -524,7 +524,7 @@ spring:
 ...
 ```   
 
-3. docker compose run
+- docker compose run
 ```
 docker-compose -f ./docker-compose-redis.yml up -d
 ```
@@ -536,6 +536,37 @@ docker-compose -f ./docker-compose-redis.yml up -d
 implementation("org.redisson:redisson-spring-boot-starter:3.27.0").  // redisson dependency 안에 spring-data-redis가 포함되어 있음
 ...
 ```  
+
+- Redisson Config 작성
+```java
+package kr.hhplus.be.server.config.redisson;
+
+import org.redisson.Redisson;
+import org.redisson.api.RedissonClient;
+import org.redisson.config.Config;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class RedissonConfig {
+    @Value("${spring.data.redis.host}") // application.yml에 작성된 host,port를 주입받음
+    private String redisHost;
+
+    @Value("${spring.data.redis.port}")
+    private int redisPort;
+
+    private static final String REDISSON_HOST_PREFIX = "redis://";
+
+    @Bean
+    public RedissonClient redissonClient() {  // RedissonClient를 Bean으로 등록하여 Spring에서 관리할 수 있게 함
+        Config config = new Config();   // Redisson 설정 객체 생성
+        config.useSingleServer().setAddress(REDISSON_HOST_PREFIX + redisHost + ":" + redisPort);   // Redis 서버 주소 설정
+
+        return Redisson.create(config);  // Redisson 클라이언트를 생성하여 반환 
+    }
+}
+```
 
 
 
