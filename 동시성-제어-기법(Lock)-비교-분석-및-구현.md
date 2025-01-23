@@ -529,7 +529,7 @@ spring:
 docker-compose -f ./docker-compose-redis.yml up -d
 ```
 
-### 2. Redisson 분산락 구현. 
+### 2. Redisson 분산락 구현  
 - 의존성 추가
 ```java
 ...
@@ -639,7 +639,7 @@ public class DistributedLockAop {
     @Around("@annotation(distributedLock)") // 메서드 실행 전후 모두 처리 (@Before, @After 등 여러 애노테이션이 있슴)
     public Object handleDistributedLock(ProceedingJoinPoint joinPoint, DistributedLock distributedLock) throws Throwable {
         // 락을 설정할 키와 시간 설정을 가져옴
-        String lockKey = lockKeyParser.parseLockKey(joinPoint, distributedLock.key());
+        String lockKey = lockKeyParser.parseLockKey(joinPoint, distributedLock.key()); 
         TimeUnit timeUnit = distributedLock.timeUnit(); // 락 대기 시간의 단위
         long waitTime = distributedLock.waitTime(); // 락을 얻기 위한 최대 대기 시간
         long leaseTime = distributedLock.leaseTime(); // 락을 유지할 시간
@@ -666,8 +666,61 @@ public class DistributedLockAop {
     }
 }
 
+```  
+
+- 메서드 파라미터를 가져와 key값을 만들기 위해 `SpEL` 파서 구현 
+```java
+package kr.hhplus.be.server.common.lock;
+
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.context.expression.MethodBasedEvaluationContext;
+import org.springframework.core.DefaultParameterNameDiscoverer;
+import org.springframework.expression.EvaluationContext;
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.stereotype.Component;
+
+import java.lang.reflect.Method;
+
+@Component
+public class DistributedLockKeyParser {
+    private final ExpressionParser parser = new SpelExpressionParser(); // SpEL(Expression Language) 파서 초기화
+    private final DefaultParameterNameDiscoverer parameterNameDiscoverer = new DefaultParameterNameDiscoverer(); 메서드 파라미터 이름을 추출하기 위한 클래스 초기화
+
+    public String parseLockKey(ProceedingJoinPoint joinPoint, String keyExpression) {
+        Method method = ((MethodSignature) joinPoint.getSignature()).getMethod(); // joinPoint에서 메서드 객체를 추출
+        
+        Object[] args = joinPoint.getArgs();  // joinPoint에서 메서드의 인자값들을 추출
+
+        // SpEL 평가를 위한 컨텍스트 생성 (메서드 정보, 인자, 파라미터 이름)
+        EvaluationContext context = new MethodBasedEvaluationContext(
+                null, // root 객체 (필요하지 않음)
+                method,
+                args,
+                parameterNameDiscoverer
+        );
+
+        return parser.parseExpression(keyExpression).getValue(context, String.class);  // keyExpression을 SpEL 파서로 평가하고 결과값을 반환
+    }
+}
 ```
 
+- 적용
+```java
+...
+    @DistributedLock(key = "'seatId:' + #seatId") // 
+    @Transactional
+    public void deactivateSeat(Long seatId) {
+        Seat seat = concertSeatRepository.findSeatById(seatId)
+                .orElseThrow(() -> new ConcertException(ConcertErrorCode.SEAT_NOT_FOUND, seatId));
+        seat.validateSetNotAvailableSeat();
+        concertSeatRepository.save(seat);
+    }
+...
+```
+
+### _동작 흐름_
 
 
 <br/>
