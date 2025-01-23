@@ -723,6 +723,7 @@ public class DistributedLockKeyParser {
 ```
 
 - 적용
+> `key` 값을 기준으로 동시성 제어가 수행되기 때문에, 동시성을 보장하고자 하는 데이터들이 동일한 key를 사용할 수 있도록 설정해주는 것이 중요합니다. 행위가 아닌 대상을 작성해야합니다. `❌ activeSeat: 1` `✅ seatId:1`
 ```java
 ...
     @DistributedLock(key = "'seatId:' + #seatId") // 
@@ -827,6 +828,44 @@ return aopForTransaction.proceed(joinPoint);
 ...
 
 ```
+- (Optional) redis 태스트 컨테이너 설정
+```java
+package kr.hhplus.be.server;
+
+import jakarta.annotation.PreDestroy;
+import org.springframework.context.annotation.Configuration;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.utility.DockerImageName;
+
+@Configuration
+class TestcontainersConfiguration {
+	public static final GenericContainer<?> REDIS_CONTAINER;
+
+	static {
+
+	REDIS_CONTAINER = new GenericContainer<>(DockerImageName.parse("bitnami/redis:7.4"))
+			.withExposedPorts(6379)
+			.withEnv("ALLOW_EMPTY_PASSWORD", "yes")
+			.withEnv("REDIS_DISABLE_COMMANDS", "FLUSHDB,FLUSHALL");
+        REDIS_CONTAINER.start();
+
+
+	String redisHost = REDIS_CONTAINER.getHost();
+	Integer redisPort = REDIS_CONTAINER.getFirstMappedPort();
+        System.setProperty("spring.data.redis.host", redisHost);
+        System.setProperty("spring.data.redis.port", redisPort.toString());
+}
+
+	@PreDestroy
+	public void preDestroy() {
+		if (REDIS_CONTAINER.isRunning()) {
+			REDIS_CONTAINER.stop();
+		}
+	}
+}
+```
+
 
 ## ▪️ 동시성 제어 흐름
 ### _1. 포인트 충전/사용: 같은 사용자의 잔액을 동시에 2번 충전하는 경우_  
@@ -891,6 +930,7 @@ Release Time: 보통 1초에서 5초 정도로 설정하여, 락이 너무 오�
 
 # ◾️ 결론
 
+
 <br/>
 
 # ◾️ 참고 링크
@@ -898,7 +938,8 @@ Release Time: 보통 1초에서 5초 정도로 설정하여, 락이 너무 오�
 - [풀필먼트 입고 서비스팀에서 분산락을 사용하는 방법 - Spring Redisson](https://helloworld.kurly.com/blog/distributed-redisson-lock/#2-redis%EC%9D%98-redisson-%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC-%EC%84%A0%EC%A0%95-%EC%9D%B4%EC%9C%A0)  
 - [AOP 및 @Retryable를 활용한 낙관적 락 재시도](https://xxeol.tistory.com/57)  
 - [redisson trylock 내부로직 살펴보기](https://incheol-jung.gitbook.io/docs/q-and-a/spring/redisson-trylock)  
-- [동시성 제어를 위한 Redisson tryLock 메서드의 작동 원리](https://jungguji.github.io/2025/01/09/%EB%8F%99%EC%8B%9C%EC%84%B1-%EC%A0%9C%EC%96%B4%EB%A5%BC-%EC%9C%84%ED%95%9C-Redisson-tryLock-%EB%A9%94%EC%84%9C%EB%93%9C%EC%9D%98-%EC%9E%91%EB%8F%99-%EC%9B%90%EB%A6%AC/)
+- [동시성 제어를 위한 Redisson tryLock 메서드의 작동 원리](https://jungguji.github.io/2025/01/09/%EB%8F%99%EC%8B%9C%EC%84%B1-%EC%A0%9C%EC%96%B4%EB%A5%BC-%EC%9C%84%ED%95%9C-Redisson-tryLock-%EB%A9%94%EC%84%9C%EB%93%9C%EC%9D%98-%EC%9E%91%EB%8F%99-%EC%9B%90%EB%A6%AC/)  
+- [AOP의 기본 개념과 Spring에서의 적용 방법](https://velog.io/@youjung/Spring-AOP)
 
 
 <br/>
