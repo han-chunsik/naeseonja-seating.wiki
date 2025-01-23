@@ -56,7 +56,14 @@ DB 트랜잭션에서 적절한 격리 수준을 설정하지 않으면, 아직 
 <br/>
 
 # ◾️ 콘서트 예약 서비스의 주요 동시성 시나리오
-콘서트 예약 서비스는 크게 두 가지 기능에서 동시성 문제가 발생할 가능성이 있습니다.  
+콘서트 예약 서비스는 크게 두 가지 기능에서 동시성 문제가 발생할 가능성이 있습니다.
+
+**포인트 충전/사용 기능**에서는 여러 사용자가 동시에 포인트를 충전하거나 사용할 수 있는 상황이 발생할 수 있습니다. 이로 인해 데이터 정합성 문제와 동시성 이슈가 발생할 수 있으며, 동일한 사용자의 포인트를 동시에 충전/사용하려고 할 때 충돌이 발생할 수 있습니다.
+
+**좌석 선점 기능**에서는 사용자가 동시에 좌석을 선택하려고 할 때 동시성 문제가 발생할 수 있습니다. 이 경우, 특정 좌석에 대한 예약 요청 동시에 들어올 수 있으며, 이로 인해 예약 상태가 일관되지 않거나 중복 예약이 발생할 수 있습니다.
+
+이러한 기능들은 데이터 정합성 문제와 동시성 이슈 등 다양한 문제가 발생할 수 있는 가능성이 큽니다. 
+
 
 ## ▪️ _1. 포인트 충전_
 
@@ -182,7 +189,7 @@ Redis를 이용한 동시성 제어 방식은 다음과 같습니다.
 | _t11_ | -                                              | `읽기` A = 100 (값 읽음)                     |
 | _t12_ | -                                              | `쓰기` A = 150 (값 업데이트)                 |
 | _t13_ | -                                              | `커밋`                                        |
-| _t14_ | -                                              | DEL lock:A (값 삭제)    |
+| _t14_ | -                                              | `DEL lock:A` (값 삭제)    |
 
 
 | 종류         | 특징                                                | 장점                                      | 단점    |
@@ -240,8 +247,17 @@ Redis를 이용한 동시성 제어 방식은 다음과 같습니다.
 <br/>
 
 # ◾️ 구현 및 적용
+> **테스트 환경** 
 > - Java17 / Spring Boot 3.4.1
-> - Mysql / Hibernate / redis
+> - Mysql / Hibernate / redis  
+
+> **동시성 통합 테스트 시나리오**  
+> **_1. 포인트 충전:_** 
+> - 동일한 사용자 충전이 2번 이상 발생할 경우 데이터 정합성 확인  
+>  
+> **_2. 좌석 선점:_** 
+> - 100명의 사용자가 좌석 예약 요청 시 50개 예약이 성공한다.(한 좌석에 2명 씩 요청)  
+> - 하나의 좌석에 5명이 좌석 예약 요청 1개의 예약이 성공한다.
 
 ## ▪️ Optimistic Lock(낙관적 락)
 > **동시성 통합 테스트 성공 여부**   
@@ -486,14 +502,14 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 > 포인트 충전: ✅    
 > 좌석 선점: ✅     
 
-- `Redisson`을 활용한 분산락 구현 
+- `Redisson`을 활용한 분산락 구현  
 
 분산 락을 구현하기 위한 라이브러리로는 **Lettuce**와 **Redisson**이 있습니다. **Lettuce**는 spin lock 방식으로 락을 해제하는 방법을 채택하는데, 이 방식은 락 해제 여부를 주기적으로 확인해야 하므로 시스템에 부하를 줄 수 있습니다. 반면, **Redisson**은 pub-sub 구조를 활용해 락이 해제되었을 때 대기 중인 스레드들에게 실시간으로 이를 알리기 때문에, 부하를 줄이면서도 효율적이고 안정적인 락 관리를 제공합니다.
 
 특히 **Redisson**은 분산 시스템에서 요구되는 다양한 기능들을 내장하고 있어, 복잡한 분산 환경에서도 유용하게 사용될 수 있습니다. 이러한 이유로, **Redisson**을 활용한 분산 락 구현을 통해 효율적인 동시성 제어와 안정성을 확보하고자 했습니다.
 
 > **_Q. 분산락 구현을 AOP로 하는 이유?_**    
-> A. 코드 중복을 줄이고, 비즈니스 로직과 락 처리를 분리하기 위함이며, 분산락 획득과 해제 로직을 공통으로 처리하면, 여러 메서드에서 락을 일관되게 사용할 수 있습니다.    
+> A. 코드 중복을 줄이고, 비즈니스 로직과 락 처리를 분리하기 위함이며, 분산락 획득과 해제 로직을 공통으로 처리하면, 여러 메서드에서 락을 일관되게 사용할 수 있습니다. 서비스 코드는 비즈니스 로직에 집중할 수 있게 되어, 코드의 가독성과 유지보수성이 향상됩니다. 따라서 공통 관심사를 모듈화하여 AOP로 구현하면 비즈니스 로직과의 결합도를 낮추고, 코드의 재사용성을 높일 수 있습니다.   
 
 ### 1. Redis 세팅  
 - redis docker-compose 파일 작성   
@@ -518,7 +534,6 @@ volumes:
 ```
 # application.yml
 ...
----
 spring:
   data:
     redis:
@@ -653,12 +668,10 @@ public class DistributedLockAop {
         // 락 시도
         boolean isLocked = lock.tryLock(waitTime, leaseTime, timeUnit);
         if (!isLocked) {
-            log.info("작업중");
             throw new IllegalStateException("현재 작업 중이므로 요청을 처리할 수 없습니다."); // 락 획득 실패시 예외 처리
         }
 
         try {
-            log.info("작업가능");
             return joinPoint.proceed(); // 비즈니스 로직 실행
         } finally {
             // 락이 현재 스레드에서 잡혀 있다면 해제
@@ -816,9 +829,33 @@ return aopForTransaction.proceed(joinPoint);
 ```
 
 ## ▪️ 동시성 제어 흐름
-### _1. 포인트 충전/사용: 같은 사용자의 잔액을 동시에 2번 충전하는 경우_
+### _1. 포인트 충전/사용: 같은 사용자의 잔액을 동시에 2번 충전하는 경우_  
+| Time | Request1          | Request2         | 
+|------|-------------|---------------------------|
+| _t1_ | `getFairLock` Lock 생성  | `getFairLock` Lock 생성       |
+| _t2_ | `tryLock` Lock 시도 및 획득 | `tryLock` Lock 시 획득 실패   |
+| _t3_ | 트랜잭션 시작            | `대기`              |
+| _t4_ | 잔액 충전 로직 실행     | `대기`                  |
+| _t5_ | 트랜잭션 종료            | `대기`           |
+| _t6_ | `unlock` 락 해제       | `tryLock` Lock 시도 및 획득 |
+| _t7_ | -                       | 트랜잭션 시작        |
+| _t8_ | -                         | 잔액 충전 로직 실행         |
+| _t9_ | -                         | `unlock` 락 해제          |
 
-### _2. 좌석 선점: 여러 사용자가 하나의 좌석을 동시에 선점하려는 경우_ 
+
+
+### _2. 좌석 선점: 여러 사용자가 하나의 좌석을 동시에 선점하려는 경우_  
+| Time | Request1          | Request2         | 
+|------|-------------|---------------------------|
+| _t1_ | `getLock` Lock 생성  | `getLock` Lock 생성       |
+| _t2_ | `tryLock` Lock 시도 및 획득 | `tryLock` Lock 시 획득 실패   |
+| _t3_ | 트랜잭션 시작            | `대기`              |
+| _t4_ | 좌석 선점 로직 실행     | `대기`                  |
+| _t5_ | 트랜잭션 종료            | `대기`           |
+| _t6_ | `unlock` 락 해제       | `tryLock` Lock 시도 및 획득 |
+| _t7_ | -                       | 트랜잭션 시작        |
+| _t8_ | -                         | 좌석 선점 로직 실행         |
+| _t9_ | -                         | `unlock` 락 해제          |
 
 
 > **_Q.락 해제 시간을 길게 설정하여, 트랜잭션 내부 로직 접근 자체를 제어하는 방법 VS 최초 요청의 트랜잭션 커밋 요청까지 락을 유지하여 이후 요청은 트랜잭션 방어로직으로 방지 중 어떤 방법이 좋을까요_?**  
@@ -856,9 +893,20 @@ Release Time: 보통 1초에서 5초 정도로 설정하여, 락이 너무 오�
 
 <br/>
 
+# ◾️ 참고 링크
+- [Redisson 공식 가이드](https://redisson.org/docs/data-and-services/locks-and-synchronizers/)  
+- [풀필먼트 입고 서비스팀에서 분산락을 사용하는 방법 - Spring Redisson](https://helloworld.kurly.com/blog/distributed-redisson-lock/#2-redis%EC%9D%98-redisson-%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC-%EC%84%A0%EC%A0%95-%EC%9D%B4%EC%9C%A0)  
+- [AOP 및 @Retryable를 활용한 낙관적 락 재시도](https://xxeol.tistory.com/57)  
+- [redisson trylock 내부로직 살펴보기](https://incheol-jung.gitbook.io/docs/q-and-a/spring/redisson-trylock)  
+- [동시성 제어를 위한 Redisson tryLock 메서드의 작동 원리](https://jungguji.github.io/2025/01/09/%EB%8F%99%EC%8B%9C%EC%84%B1-%EC%A0%9C%EC%96%B4%EB%A5%BC-%EC%9C%84%ED%95%9C-Redisson-tryLock-%EB%A9%94%EC%84%9C%EB%93%9C%EC%9D%98-%EC%9E%91%EB%8F%99-%EC%9B%90%EB%A6%AC/)
+
+
+<br/>
+
 # ◾️ 좀 더 공부해 볼 키워드
 - redlock
 - redis 자료구조
 - Zip List, Skip List
+- redis 이중화
 - 메시지 큐를 사용한 동시성 제어 방법
 - Curcuit Breaker
