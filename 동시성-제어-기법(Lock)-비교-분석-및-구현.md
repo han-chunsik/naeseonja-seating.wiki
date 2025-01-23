@@ -489,7 +489,7 @@ public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
 
 특히 **Redisson**은 분산 시스템에서 요구되는 다양한 기능들을 내장하고 있어, 복잡한 분산 환경에서도 유용하게 사용될 수 있습니다. 이러한 이유로, **Redisson**을 활용한 분산 락 구현을 통해 효율적인 동시성 제어와 안정성을 확보하고자 했습니다.
 
-> **분산락 구현을 AOP로 하는 이유?**
+> **분산락 구현을 AOP로 하는 이유?**    
 > 코드 중복을 줄이고, 비즈니스 로직과 락 처리를 분리하기 위함이며, 분산락 획득과 해제 로직을 공통으로 처리하면, 여러 메서드에서 락을 일관되게 사용할 수 있음    
 
 ### 1. Redis 세팅  
@@ -566,10 +566,107 @@ public class RedissonConfig {
         return Redisson.create(config);  // Redisson 클라이언트를 생성하여 반환 
     }
 }
+```   
+
+- `@DistributedLock` 에서 사용할 파라미터 작성  
+```java
+package kr.hhplus.be.server.common.lock;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.util.concurrent.TimeUnit;
+
+@Target(ElementType.METHOD)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface DistributedLock {
+
+    /**
+     * 락의 이름
+     */
+    String key();
+
+    /**
+     * 락의 시간 단위
+     */
+    TimeUnit timeUnit() default TimeUnit.SECONDS;
+
+    /**
+     * 락을 기다리는 시간 (default - 5s)
+     * 락 획득을 위해 waitTime 만큼 대기한다
+     */
+    long waitTime() default 5L;
+
+    /**
+     * 락 임대 시간 (default - 3s)
+     * 락을 획득한 이후 leaseTime 이 지나면 락을 해제한다
+     */
+    long leaseTime() default 3L;
+}
+
+```  
+
+- DistributedLock 구현  
+```java
+package kr.hhplus.be.server.common.aop;
+
+import kr.hhplus.be.server.common.lock.DistributedLock;
+import kr.hhplus.be.server.common.lock.DistributedLockKeyParser;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
+
+@Order(Ordered.LOWEST_PRECEDENCE - 1) // 실행 순서 설정, 낮을수록 우선순위가 높으며, 제일 낮은 우선순위보다 한단계 위로 설정
+@Aspect // AOP 방식으로 처리될 클래스
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class DistributedLockAop {
+
+    private final RedissonClient redissonClient; // Redisson 클라이언트 객체
+    private final DistributedLockKeyParser lockKeyParser; // 락 키를 파싱하기 위한 객체
+
+    @Around("@annotation(distributedLock)") // 메서드 실행 전후 모두 처리 (@Before, @After 등 여러 애노테이션이 있슴)
+    public Object handleDistributedLock(ProceedingJoinPoint joinPoint, DistributedLock distributedLock) throws Throwable {
+        // 락을 설정할 키와 시간 설정을 가져옴
+        String lockKey = lockKeyParser.parseLockKey(joinPoint, distributedLock.key());
+        TimeUnit timeUnit = distributedLock.timeUnit(); // 락 대기 시간의 단위
+        long waitTime = distributedLock.waitTime(); // 락을 얻기 위한 최대 대기 시간
+        long leaseTime = distributedLock.leaseTime(); // 락을 유지할 시간
+
+        // Redisson을 통해 분산 락을 획득
+        RLock lock = redissonClient.getFairLock(lockKey);  // 공정락(getFairLock) 사용
+
+        // 락 시도
+        boolean isLocked = lock.tryLock(waitTime, leaseTime, timeUnit);
+        if (!isLocked) {
+            log.info("작업중");
+            throw new IllegalStateException("현재 작업 중이므로 요청을 처리할 수 없습니다."); // 락 획득 실패시 예외 처리
+        }
+
+        try {
+            log.info("작업가능");
+            return joinPoint.proceed(); // 실제 비즈니스 로직 실행
+        } finally {
+            // 락이 현재 스레드에서 잡혀 있다면 해제
+            if (lock.isLocked() && lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+}
+
 ```
-
-
-
 
 
 
