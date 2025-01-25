@@ -266,7 +266,7 @@ Redis를 이용한 동시성 제어 방식은 다음과 같습니다.
 
 - JPA Entity 에 version 필드 추가 `@Version` 어노테이션 활용
 - JPA의 `@Lock` 어노테이션 활용
-- LockModeType: `OPTIMISTIC` 사용 
+- 낙관적락은 LockModeType을 명시하지 않아도 됨
 
 ### 1. 각 JPA Entity에 version 필드 추가
 ```java
@@ -275,29 +275,7 @@ Redis를 이용한 동시성 제어 방식은 다음과 같습니다.
     private Long version;
 ...
 ```
-> 버전 컬럼 추가 쿼리: `ALTER TABLE table ADD COLUMN version BIGINT DEFAULT 0;`
-
-### 2. 포인트 충전 및 사용 전 사용자의 기존 잔액을 조회하는 쿼리에 낙관적 락 적용
-```java
-package kr.hhplus.be.server.balance.domain.repository;
-
-import jakarta.persistence.LockModeType;
-import kr.hhplus.be.server.balance.domain.model.Balance;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
-
-@Repository
-public interface BalanceRepository extends JpaRepository<Balance, Long> {
-    @Lock(LockModeType.OPTIMISTIC)
-    @Query("SELECT b FROM Balance b WHERE b.userId = :userId")
-    Optional<Balance> findFirstByUserIdWithLock(@Param("userId") Long userId);
-}
-```    
+> 버전 컬럼 추가 쿼리: `ALTER TABLE table ADD COLUMN version BIGINT DEFAULT 0;`    
 
 현재 설계한 시스템에서는 동시 사용자에 대한 중복 충전/사용 요청을 허용하고 있기 때문에, 이러한 중복 요청으로 인해 실패하지 않도록 재시도 로직을 추가해야 합니다. 이를 해결하기 위해 Spring에서는 spring-retry 라이브러리의 `@Retryable` 어노테이션을 활용할 수 있습니다. 이 어노테이션을 사용하면 간편하게 재시도 로직을 적용할 수 있습니다.  
 <br/>
@@ -350,28 +328,6 @@ public class ServerApplication {
 >   
 > **_Q. 낙관적 락을 적용할 경우 충돌 오류는 커스텀 에러와 통합하는게 좋을까요?_**  
 > A. 일반적으로 서비스 로직에서 해당 오류를 잡아 커스텀 에러로 변환하여 반환합니다.
-
-### 3. 좌석 상태 변경 전 현재 좌석의 상태를 조회하는 쿼리에 낙관적 락 적용
-```java
-package kr.hhplus.be.server.concert.domain.repository;
-
-import jakarta.persistence.LockModeType;
-import kr.hhplus.be.server.concert.domain.model.Seat;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Optional;
-
-@Repository
-public interface ConcertSeatRepository extends JpaRepository<Seat, Long> {
-    @Lock(LockModeType.OPTIMISTIC) 
-    @Query("SELECT s FROM Seat s WHERE s.id = :id")
-    Optional<Seat> findSeatByIdWithLock(Long id);
-}
-```
 
 ## ▪️ 동시성 제어 흐름 
 
