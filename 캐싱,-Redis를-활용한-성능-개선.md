@@ -8,7 +8,7 @@
 
 # ◾️ Stampede Control
 
-# ◾️ redis를 활용한 캐싱 구현 방법
+# ◾️ Redis를 활용한 캐싱 구현 방법
 
 # ◾️ 현재 문제 파악
 
