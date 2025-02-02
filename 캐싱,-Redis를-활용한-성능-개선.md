@@ -31,3 +31,4 @@
 ---
 # 참고
 [캐시 문제 해결 가이드 - DB 과부하 방지 실전 팁](https://toss.tech/article/25301)
+[What Is Caching Data?](https://www.fortinet.com/resources/cyberglossary/what-is-caching)
