@@ -659,14 +659,6 @@ _~~(사용자 수 더 추가하면 mysql CPU 사용률 최대 80% 넘으면서 �
 
 ### K6 테스트 결과
 ```
-     execution: local
-        script: /scripts/ReservationTemp.js
-        output: InfluxDBv1 (http://influxdb:8086)
-
-     scenarios: (100.00%) 1 scenario, 500 max VUs, 1m30s max duration (incl. graceful stop):
-              * default: 500 looping VUs for 1m0s (gracefulStop: 30s)
-
-
      ✓ 대기열 토큰 발급 성공
      ✓ 대기열 조회 성공
      ✓ 예약 일정 조회 성공
@@ -754,11 +746,39 @@ $$
 => 초당 활성화 가능한 토큰 수는 약 78개
 
 
-## ▪ 개선 후
+## ▪ 개선 후(대기열 토큰 활성화 방식 변경)
 ### K6 테스트 결과
+```
+     ✗ 대기열 토큰 발급 성공
+      ↳  99% — ✓ 4488 / ✗ 2
+     ✓ 대기열 조회 성공
+     ✓ 예약 일정 조회 성공
+     ✓ 예약 좌석 조회 성공
+     ✗ 임시 예약 성공
+      ↳  1% — ✓ 50 / ✗ 4438
+
+     checks.........................: 87.07% 29915 out of 34355
+     data_received..................: 7.6 MB 114 kB/s
+     data_sent......................: 6.7 MB 99 kB/s
+     http_req_blocked...............: avg=1.33ms  min=666ns    med=3.2µs   max=1.03s    p(90)=351.5µs  p(95)=561.62µs
+     http_req_connecting............: avg=1.31ms  min=0s       med=0s      max=1.03s    p(90)=311.63µs p(95)=498.34µs
+     http_req_duration..............: avg=52.74ms min=706µs    med=7.62ms  max=990.09ms p(90)=162ms    p(95)=260.44ms
+       { expected_response:true }...: avg=48.11ms min=706µs    med=6.42ms  max=924.54ms p(90)=143.09ms p(95)=233.69ms
+     http_req_failed................: 12.92% 4440 out of 34355
+     http_req_receiving.............: avg=52.59µs min=4.12µs   med=28.58µs max=17.44ms  p(90)=110µs    p(95)=158.41µs
+     http_req_sending...............: avg=28.9µs  min=1.79µs   med=10.54µs max=21.31ms  p(90)=40.96µs  p(95)=70.44µs 
+     http_req_tls_handshaking.......: avg=0s      min=0s       med=0s      max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=52.65ms min=677.49µs med=7.56ms  max=989.98ms p(90)=161.94ms p(95)=260.37ms
+     http_reqs......................: 34355  512.181491/s
+     iteration_duration.............: avg=7.07s   min=185ms    med=7.12s   max=11.69s   p(90)=7.82s    p(95)=8.33s   
+     iterations.....................: 4490   66.939162/s
+     vus............................: 13     min=13             max=500
+     vus_max........................: 500    min=500            max=500
+```
 
 
 # ◾️ 결론
+
 
 
 <br>
