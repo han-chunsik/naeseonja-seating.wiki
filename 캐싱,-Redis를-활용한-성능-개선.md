@@ -568,7 +568,7 @@ sequenceDiagram
 	    activate Redis
 	    Redis-->>Server: 토큰 순서 반환
 	    deactivate Redis
-	    Server->>Client: 토큰 순서 응답 (score)
+	    Server->>Client: 토큰 순서 응답
 	    deactivate Server
     end
 ```
