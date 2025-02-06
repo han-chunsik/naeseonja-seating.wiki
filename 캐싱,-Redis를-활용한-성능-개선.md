@@ -508,7 +508,31 @@ $$토큰 1개당 예상 요청 수 = 1 + 𝑇 + 3.5 + 3𝐶$$
 ⇒ DB대신 Redis로 이관, Redis 자료구조 활용하여 빠른 처리 속도 보장
 
 ### 시퀀스 다이어그램
-- 토큰 발급
+- 토큰 검증 ⇒ redis에 해당 토큰이 있는지 확인 = 유효하다 = 존재한다
+> `ZSCORE`, `ZRANK`는 **트리 탐색(O(log N))** → 특정 value 조회에 효율적  
+> `ZSCAN`은 **모든 데이터를 순회(O(N))** → 특정 value 존재 확인에는 비 효율적  
+=>특정 데이터가 있는지 빠르게 확인하려면 `ZSCORE` 또는 `ZRANK` 사용
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Server
+    participant Redis
+
+    Client->>Server: 토큰 검증 요청
+    activate Server
+    Server->>Redis: 토큰 존재 확인 `ZSCORE queue_token {token}`
+    activate Redis
+    Redis-->>Server: 토큰 존재 여부 응답
+    Note right of Server: 존재하면 값 반환, 없으면 nil 반환
+    deactivate Redis
+    Server->>Client: 토큰 검증 응답
+    deactivate Server
+```
+
+- 토큰 발급(TTL: 최대 1시간)
+> 대기열 토큰은 단순 순번 관리를 위한 토큰으로 가정, 사용자 정보 및 추가 정보가 없다고 가정  
+> _~~(Todo)추후 사용자 식별 및 부정행위 방지를 위한 설계 적용~~_
 ```mermaid
 sequenceDiagram
     participant Client
@@ -517,13 +541,13 @@ sequenceDiagram
 
     Client->>Server: 대기열 토큰 요청
     activate Server
-    Server->>Redis: 토큰 발급 `ZADD queue_token 현재시간 token`
+    Server->>Redis: 토큰 발급 `ZADD queue_token 현재시간 {token}`
     activate Redis
     Redis-->>Server: 토큰 발급 완료 (token)
     deactivate Redis
     Server->>Client: 토큰 발급 응답 (token)
     deactivate Server
-```  
+```
 
 - 토큰 순서 조회
 ```mermaid
@@ -548,12 +572,31 @@ sequenceDiagram
     end
 ```
 
-- 토큰 만료
+- 토큰 활성화(스케줄러): N초마다 M개씩 활성화, 기존 토큰 목록에서 제외하면서 활성화  
+```
+# 토큰 활성화 중 틈이 생기지 않도록 요청을 한꺼번에 처리
+MULTI
+    ZPOPMIN queue_token 2
+    HSET myHash token4 time
+    HSET myHash token5 time
+EXEC
+```
 
-- 토큰 검증
+```mermaid
+sequenceDiagram
+    participant Server
+    participant Scheduler
+    participant Redis
 
-- 토큰 활성화
-
+    Server->>Scheduler: 토큰 활성화 트리거
+    activate Scheduler
+    Scheduler->>Redis: 토큰 삭제 및 활성화 요청
+    activate Redis
+    Redis->>Scheduler: 토큰 삭제 및 활성화 완료  
+    deactivate Redis
+    Scheduler->>Server: 결과 반환
+    deactivate Scheduler
+```
 
 ## _콘서트 일정_  
 
@@ -565,7 +608,8 @@ sequenceDiagram
 
 ### 캐싱 전략
 대기열이 활성된 이후에만 조회가 가능하고, 인기/비인기 콘서트 여부에 따라 조회 빈도에 차이가 있음  
-_~~(To-Do)추 후 인기/비인기 콘서트에 따라 TTL이 변경될 수 있도록 구현~~_  
+_~~(To-Do)추 후 인기/비인기 콘서트에 따라 TTL이 변경될 수 있도록 구현~~_   
+_~~(To Do)추 후 일정 예약가능 좌석이 아예 없어서 해당 일정 예약이 불가해지면 마지막 좌석 예약 시점에 캐싱 만료 이벤트 구현(DB데이터 변경 시 이벤트 발생)~~_ 
 - 캐시 저장 조건: 요청이 있을 때만 캐시 저장
 - 캐시 갱신 시점: 일정 상태가 변경되면 캐시를 만료시키고, DB에서 새 데이터를 조회하여 갱신  
 
@@ -573,7 +617,7 @@ _~~(To-Do)추 후 인기/비인기 콘서트에 따라 TTL이 변경될 수 있�
 
 
 ### 시퀀스 다이어그램
-- 콘서트 일정 조회
+- 콘서트 일정 조회(TTL 10분)
 
 ```mermaid
 sequenceDiagram
@@ -597,26 +641,6 @@ sequenceDiagram
     deactivate Redis
     Server->>Client: 일정 응답
     deactivate Server
-```
-
-- 콘서트 캐시 갱신
-
-```mermaid
-sequenceDiagram
-    participant Server
-    participant Scheduler
-    participant Redis
-    participant DB
-
-    Server->>Scheduler: 콘서트 일정 갱신 트리거
-    activate Scheduler
-    Scheduler->>DB: 새로운 일정 조회
-    activate DB
-    DB->>Scheduler: 새로운 일정 반환
-    deactivate DB    
-    Scheduler->>Redis: 갱신된 일정 캐시 저장
-    Scheduler->>Server: 결과 반환
-    deactivate Scheduler
 ```
 
 
