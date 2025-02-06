@@ -140,7 +140,7 @@ DB에서 데이터를 가져올 때 발생하는 데이터 부하를 해결하�
 # ◾️ 캐시 관련 주요 문제와 해결 방법  
 캐시는 데이터 접근 속도를 향상시키고 시스템 성능을 개선하는 데 중요한 역할을 합니다. 하지만 캐시를 잘못 설정하거나 관리하지 않으면 여러 가지 문제를 일으킬 수 있습니다.
  
-## ▪ cache avalanche
+## ▪ Cache Avalanche
 ```mermaid
 sequenceDiagram
     participant Client
@@ -167,7 +167,7 @@ sequenceDiagram
 - 일관된 해싱 (Consistent Hashing): 캐시 항목을 여러 서버에 균등하게 분산하여 특정 서버에 부하가 집중되지 않도록 설계
 - 서킷 브레이커 (Circuit Breaker) 적용: 캐시가 과부하 상태일 때 요청을 제한하여 데이터 저장소에 과부하가 가지 않도록 방어
 
-## ▪ cache stampede(Thundering Herd)
+## ▪ Cache Stampede(Thundering Herd)
 ```mermaid
 sequenceDiagram
     participant Client
@@ -192,7 +192,7 @@ sequenceDiagram
 - Mutex(락) 적용: 특정 요청이 먼저 캐시를 갱신하도록 하고, 다른 요청은 기존 캐시 데이터를 사용하도록 설정
 - 트래픽이 과도할 경우 일부 요청을 차단하여 원본 저장소 보호
 
-## ▪ cache penetration
+## ▪ Cache Penetration
 ```mermaid
 sequenceDiagram
     participant Client
@@ -272,7 +272,7 @@ sequenceDiagram
 <br>
 
 # ◾️ 글로벌 캐시(Redis) 활용  
-애플리케이션에서 주로 사용되는 캐시 저장 방식에는 로컬 캐시와 글로벌 캐시가 있습니다. 콘서트 서비스는 분산 환경을 고려해 설계되었기 때문에, 로컬 캐시 대신 글로벌 캐시를 적용할 예정입니다. 글로벌 캐시와 로컬 캐시의 차이점은 다음과 같습니다.
+애플리케이션에서 주로 사용되는 캐시 저장 방식에는 로컬 캐시와 글로벌 캐시가 있습니다. 콘서트 예약 서비스는 분산 환경을 고려해 설계되었기 때문에, 로컬 캐시 대신 글로벌 캐시를 적용할 예정입니다. 글로벌 캐시와 로컬 캐시의 차이점은 다음과 같습니다.
 
 로컬 캐시(Local Cache)는 각 서버나 애플리케이션 인스턴스가 독립적으로 데이터를 저장하는 방식입니다. 다른 서버의 데이터에 접근할 수 없으며, 빠른 속도로 데이터에 접근할 수 있다는 장점이 있지만, 데이터 중복과 일관성 문제를 일으킬 수 있습니다.
 
@@ -427,6 +427,8 @@ ZSCORE zset value       # 특정 값의 점수 확인
 <br>
 
 # ◾️ 성능 개선 방안 및 고려사항
+캐싱과 redis로 콘서트 예약 서비스의 어떤 부분을 개선할 수 있을까요?
+
 ## ▪ 개선 대상 식별
 > **캐시 및 redis 자료구조 활용 적합 여부에 따른 score**
 > - ❌: 0점
