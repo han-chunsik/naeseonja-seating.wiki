@@ -644,10 +644,6 @@ sequenceDiagram
     deactivate Server
 ```
 
-
-## ▪ 예상 문제 및 해결 전략  
-
-
 # ◾️ 성능 개선 검증
 ## ▪ 적용 전
 ### _QPS_
