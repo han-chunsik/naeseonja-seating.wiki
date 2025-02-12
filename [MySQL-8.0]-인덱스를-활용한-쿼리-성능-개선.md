@@ -15,7 +15,9 @@ CREATE TABLE concert (
 
 ## 1.3 쿼리
 
-### 1.3.1 `SELECT * FROM concert WHERE id = ?;`
+```sql
+SELECT * FROM concert WHERE id = ?;
+```
 
 - **필터링 조건**
     - **Id** : `WHERE id = ?`
