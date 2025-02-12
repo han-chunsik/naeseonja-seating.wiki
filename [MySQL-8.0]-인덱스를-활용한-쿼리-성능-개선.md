@@ -13,7 +13,7 @@ CREATE TABLE concert (
 - 현재 서비스에서는 PK인 id를 사용하여 조회하는 경우가 대부분
 - 콘서트는 데이터 추가, 수정, 삭제를 빈번하게 하지 않음
 
-## 1.3 쿼리
+## 1.3 쿼리 분석
 
 ```sql
 SELECT * FROM concert WHERE id = ?;
