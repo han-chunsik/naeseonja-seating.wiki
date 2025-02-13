@@ -26,7 +26,9 @@ CREATE TABLE concert (
 
 ### 1.2.1 id로 콘서트 조회
 
-`SELECT * FROM concert WHERE id = ?;`
+```
+SELECT * FROM concert WHERE id = ?;
+```
 
 - **필터링 조건**
     - **Id** : `WHERE id = ?`
