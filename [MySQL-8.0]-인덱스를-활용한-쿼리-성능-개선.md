@@ -45,7 +45,7 @@ CREATE TABLE concert_schedule (
 ## **2.1 비즈니스 요구사항**
 
 - 콘서트 한 개당 일정 데이터는 최대 150개를 넘지 않음
-- 현재 날짜 이후의 상태 일정 조회, 상태 값은 `AVAILABLE` , `SOLDOUT` 두 경우의 가능성만 존재
+- 상태 값은 SCHEDULED, AVAILABLE , SOLDOUT 세 경우의 가능성만 존재(카디널리티 낮음)
 - 일정 조회는 콘서트를 선택한 후 조회
 
 ## 2.2 쿼리
