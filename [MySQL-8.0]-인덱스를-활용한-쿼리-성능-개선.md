@@ -65,12 +65,12 @@ AND status = ?;
     
 ![image](https://github.com/user-attachments/assets/271739b0-39f4-4690-8fab-0da86d648b78)
     
-- 각 `concert_id`에 대한 데이터가 최대 150개 정도로 해당 인덱스를 통해 조회되는 데이터의 양이 상대적으로 적기 때문에 카디널리티가 매우 높음, 따라서 이후에 설정되는 인덱스들은 성능에 큰 영향을 주지 못함
+- 각 `concert_id`에 대한 데이터가 최대 150개 정도로 해당 인덱스를 통해 조회되는 데이터의 양이 상대적으로 적기 때문에 카디널리티가 매우 높음, 따라서 이후에 설정되는 인덱스들은 성능에 큰 영향을 주지 못함, 따라서 concert_id 인덱스만 추가
     
-```sql
--- 인덱스 적용
-CREATE INDEX idx_concert_id ON concert_schedule (concert_id);
-```
+    ```sql
+    -- 인덱스 적용
+    CREATE INDEX idx_concert_id ON concert_schedule (concert_id);
+    ```
     
 - **성능 비교**
     
