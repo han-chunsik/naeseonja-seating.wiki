@@ -275,3 +275,34 @@ AND created_at < ?;
     - **Cost: 약 99.943% 감소**
     - **Rows 처리: 99.976% 감소**
     - **Actual Time:** **최대 664배 빨라짐**
+
+
+# 5. 사용자 포인트 테이블
+
+```sql
+CREATE TABLE balance (
+     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+     user_id BIGINT NOT NULL UNIQUE,
+     balance BIGINT NOT NULL
+);
+```
+
+## 5.1 비즈니스 요구사항
+
+- 사용자 당 포인트는 데이터는 1개
+- 충전 및 사용으로 변경이 잦음, 그만큼 조회도 잦음
+
+## 5.2 쿼리
+
+```sql
+SELECT * FROM balance
+WHERE user_id = ?
+LIMIT 1;
+```
+
+- **필터링 조건**
+    - **user_id** : `WHERE user_id = ?`
+- **쿼리 수정 및 인덱스 적용**  ✅
+    - balance의 `id` 보다 `user_id` 로 조회되는 경우가 많음
+    - 사용자와 balance는 1:1로 `user_id` 는 `id` 만큼 카디널리티가 높음
+    - `user_id` UNIQUE로 이미 인덱스가 적용되어있음
