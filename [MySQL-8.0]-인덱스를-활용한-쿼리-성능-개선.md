@@ -1,5 +1,7 @@
-# 쿼리 성능 개선
-## 1. 콘서트 테이블
+> 모든 데이터는 100만개인 상태에서 테스트
+> 
+
+# 1. 콘서트 테이블
 
 ```sql
 CREATE TABLE concert (
@@ -13,15 +15,79 @@ CREATE TABLE concert (
 - 현재 서비스에서는 PK인 id를 사용하여 조회하는 경우가 대부분
 - 콘서트는 데이터 추가, 수정, 삭제를 빈번하게 하지 않음
 
-## 1.3 쿼리 분석
+## 1.3 쿼리
 
-```sql
-SELECT * FROM concert WHERE id = ?;
-```
+### 1.3.1 id로 콘서트 조회
+
+`SELECT * FROM concert WHERE id = ?;`
 
 - **필터링 조건**
     - **Id** : `WHERE id = ?`
 - **쿼리 수정 및 인덱스 적용 ❌**
-    - PK `id` 는 클러스터 인덱스로 해당 조건으로 검색할 경우 이미 효율적으로 조회 가능
-        
-![image](https://github.com/user-attachments/assets/2134329e-d8ae-458e-a601-ee62cbd10a2e)
+    
+![image](https://github.com/user-attachments/assets/37e35523-72bb-4f57-8bf0-6614e24d6bf4) 
+   
+- PK `id` 는 클러스터 인덱스로 해당 조건으로 검색할 경우 이미 효율적으로 조회 가능  
+**⇒ PK를 이용한 조회는 쿼리 개선 대상에서 제외**
+
+---
+# 2. 콘서트 일정 테이블
+
+```sql
+CREATE TABLE concert_schedule (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      concert_id BIGINT NOT NULL,
+      schedule_date DATE NOT NULL,
+      status ENUM('SCHEDULED', 'AVAILABLE', 'SOLDOUT') NOT NULL
+);
+```
+
+## **2.2 비즈니스 요구사항**
+
+- 콘서트 한 개당 일정 데이터는 최대 150개를 넘지 않음
+- 현재 날짜 이후의 상태 일정 조회, 상태 값은 `*AVAILABLE` , `SOLDOUT`* 두 경우의 가능성만 존재
+- 일정 조회는 콘서트를 선택한 후 조회
+
+## 2.3 쿼리
+
+```sql
+SELECT * FROM concert_schedule
+WHERE concert_id = ?
+AND schedule_date > ?
+AND status = ?;
+```
+
+- **필터링 조건**
+    - **concert_id** : `WHERE concert_id = ?`
+    - **schedule_date**: `AND schedule_date > ?`
+    - **status**: `AND status = ?`
+- **쿼리 수정 및 인덱스 적용** ✅
+    
+![image](https://github.com/user-attachments/assets/271739b0-39f4-4690-8fab-0da86d648b78)
+    
+    - 각 `concert_id`에 대한 데이터가 최대 150개 정도로 해당 인덱스를 통해 조회되는 데이터의 양이 상대적으로 적기 때문에 카디널리티가 매우 높음, 따라서 이후에 설정되는 인덱스들은 성능에 큰 영향을 주지 못함
+    
+    ```sql
+    -- 인덱스 적용
+    CREATE INDEX idx_concert_id ON concert_schedule (concert_id);
+    ```
+    
+- **성능 비교**
+    
+    ```sql
+    -- 쿼리
+    EXPLAIN ANALYZE SELECT * FROM concert_schedule
+    WHERE concert_id = 98
+    AND schedule_date > 2025-02-13
+    AND status = 'AVAILABLE';
+    ```
+    
+    | **구분** |  | cost | rows | actual time | rows | loops |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | **인덱스 적용 전** | **Filter** | 100403 | 11086 | 5.42..192  | 100 | 1 |
+    |  | **Table scan** | 100403 | 997853 | 2.96..110 | 1e+6 | 1 |
+    | **인덱스 적용 후** | **Filter** | 26.1 | 11.1 | 0.389..0.458  | 100 | 1 |
+    |  | **Index lookup** | 26.1 | 100 | 0.378..0.401  | 100 | 1 |
+    - Cost: 약 3840배 감소
+    - Rows:  각각 약 1000배 이상
+    - Actual Time: 약 14배 이상 감소
