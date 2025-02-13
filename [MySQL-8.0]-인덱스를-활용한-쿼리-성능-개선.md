@@ -89,6 +89,63 @@ AND status = ?;
     | **인덱스 적용 후** | **Filter** | 26.1 | 11.1 | 0.389..0.458  | 100 | 1 |
     |  | **Index lookup** | 26.1 | 100 | 0.378..0.401  | 100 | 1 |
 
-- **Cost:** **99.97% 감소**
-- **Rows 처리:** **99.99% 감소**
-- **Actual Time:** **최대 419배 빨라짐**
+    - **Cost:** **99.97% 감소**
+    - **Rows 처리:** **99.99% 감소**
+    - **Actual Time:** **최대 419배 빨라짐**
+
+---
+# 3. 콘서트 좌석 테이블
+
+```sql
+CREATE TABLE seat (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      concert_schedule_id BIGINT NOT NULL,
+      seat_number INT NOT NULL,
+      status ENUM('AVAILABLE', 'NOT_AVAILABLE') NOT NULL,
+      price BIGINT NOT NULL
+);
+```
+
+## **3.1 비즈니스 요구사항**
+
+- 콘서트 일정 단 좌석은 최대 50개(일정으로 필터링 후 조회되는 데이터의 수가 적음)
+- 좌석 조회는 일정을 선택한 후 조회(일정을 기준으로 조회하는 경우 많음)
+- 상태 값은 AVAILABLE, NOT_AVAILABLE  **두 경우의 가능성만 존재(카디널리티 낮음)
+
+## 3.2 쿼리
+
+```sql
+SELECT * FROM seat
+WHERE concert_schedule_id = ?
+AND status = ?;
+```
+
+- **필터링 조건**
+    - **concert_schedule_id** : `WHERE concert_schedule_id = ?`
+    - **status**: `AND status = ?`
+- **쿼리 수정 및 인덱스 적용** ✅
+    - 각 `concert_schedule_id`에 대한 데이터가 최대 50개 정도로 해당 인덱스를 통해 조회되는 데이터의 양이 상대적으로 적기 때문에 카디널리티가 매우 높음, 따라서 이후에 설정되는 인덱스들은 성능에 큰 영향을 주지 못함
+    
+    ```sql
+    -- 인덱스 적용
+    CREATE INDEX idx_concert_schedule_id ON seat (concert_schedule_id);
+    ```
+    
+- **성능 비교**
+    
+    ```sql
+    -- 쿼리
+    EXPLAIN ANALYZE SELECT * FROM seat
+    WHERE concert_schedule_id = 10
+    AND status = 'AVAILABLE';
+    ```
+    
+    | **구분** |  | cost | rows | actual time | rows | loops |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | **인덱스 적용 전** | **Filter** | 100513 | 49860 | 2.91..197 | 50 | 1 |
+    |  | **Table scan** | 100513 | 997194 | 2.48..120 | 1e+6 | 1 |
+    | **인덱스 적용 후** | **Filter** | 15 | 25 | 0.264..0.287 | 50 | 1 |
+    |  | **Index lookup** | 15 | 50 | 0.248..0.257 | 50 | 1 |
+    - **Cost:** 약 **99.99% 감소**
+    - **Rows 처리:** **99.995% 감소**
+    - **Actual Time:** **최대 687배 빨라짐**
