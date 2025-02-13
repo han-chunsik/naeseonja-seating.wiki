@@ -307,3 +307,6 @@ LIMIT 1;
     - balance의 `id` 보다 `user_id` 로 조회되는 경우가 많음
     - 사용자와 balance는 1:1로 `user_id` 는 `id` 만큼 카디널리티가 높음
     - `user_id` UNIQUE로 이미 인덱스가 적용되어있음
+
+
+# 결론
