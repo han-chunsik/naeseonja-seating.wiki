@@ -158,3 +158,109 @@ AND status = ?;
     - **Cost:** 약 **99.99% 감소**
     - **Rows 처리:** **99.995% 감소**
     - **Actual Time:** **최대 687배 빨라짐**
+
+---
+
+# 4. 예약 테이블
+
+```sql
+CREATE TABLE reservation (
+     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+     seat_id BIGINT NOT NULL,
+     user_id BIGINT NOT NULL,
+     price BIGINT NOT NULL,
+     status ENUM('HOLD', 'EXPIRED', 'RESERVED') NOT NULL,
+     created_at TIMESTAMP NOT NULL,
+     reserved_at TIMESTAMP,
+     expired_at TIMESTAMP
+);
+```
+
+## 4.1 비즈니스 요구사항
+
+- 사용자 당 예약은 여러개이며, 제한 없음
+- 상태 값은 `HOLD`, `EXPIRED`, `RESERVED`  **세 경우의 가능성만 존재(카디널리티 낮음)
+- 임시 예약 후 5분이 지나면 예약 만료
+
+## 4.2 쿼리
+
+```sql
+SELECT * FROM reservation
+WHERE seat_id = ?
+AND user_id = ?
+LIMIT 1;
+```
+
+- **쿼리 수정 및 인덱스 적용 ❌**
+    - 특정 좌석을 기준으로 조회한 데이터는 많지 않음 (대부분의 콘서트는 아무리 늦어도 20분 안에는 예약이 완료되며, 이 경우 특정 좌석에 대한 임시예약은 최대 4번까지 가능)
+    - `seat_id` 만 인덱스를 적용해도 카디널리티가 충분히 높을 수 있음
+    - 해당 쿼리는 예약 실패 시 롤백을 위해 사용되어 쿼리 사용 빈도가 현저히 떨어짐
+    
+    ⇒ **`seat_id`의 카디널리티가 충분이 높으나, 쿼리 사용 빈도가 낮아서 성능상의 이점이 크지 않을 것**으로 판단되기 때문에 인덱스 미 적용
+    
+- **성능**
+    
+    ```sql
+    -- 쿼리
+    EXPLAIN ANALYZE SELECT * FROM reservation
+    WHERE seat_id = 60364
+    AND user_id = 8744
+    LIMIT 1;
+    ```
+    
+    |  | cost | rows | actual time | rows | loops |
+    | --- | --- | --- | --- | --- | --- |
+    | **Filter** | 100650 | 9971 | 0.341..0.341 | 1 | 1 |
+    | **Table scan** | 100650 | 997120 | 0.334..0.335  | 2 | 1 |
+    | **Limit** | 100650 | 1 | 0.347..0.347  | 1 | 1 |
+
+```sql
+SELECT * FROM reservation
+WHERE id = ?
+AND user_id = ?
+LIMIT 1;
+```
+
+- **쿼리 수정 및 인덱스 적용 ❌**
+    - 해당 쿼리의 사용 빈도는 높음(예약 요청이 발생할때마다 사용)
+    - PK `id` 는 클러스터 인덱스로 해당 조건으로 이미 효율적으로 조회 가능
+    
+    **⇒** 쿼리 사용 빈도는 높으나 이미 충분한 선능으로 **PK를 이용한 조회는 쿼리 개선 대상에서 제외**
+    
+
+```sql
+SELECT * FROM reservation
+WHERE status = ?
+AND created_at < ?;
+```
+
+- **쿼리 수정 및 인덱스 적용**  ✅
+    - 해당 쿼리의 사용 빈도는 높음(`HOLD` 상태의 예약이 5분이 지난 경우, 만료하는 스케줄러에서 사용)
+    - 보통의 예약은 20분이면 만료됨
+        - **20분간 발생 가능 예약 수**=최대 좌석 수×각 좌석당 최대 예약 발생 가능 개수
+            - 50×4=200개 예약 (5분에 1개, 20분에 4개)
+    - `status`를 인덱스로 설정하면 해당 상태로 조회되는 데이터가 비교적 적기 때문에, 카디널리티가 높음, 따라서 이후에 설정되는 인덱스들은 성능에 큰 영향을 주지 못함
+    
+    ```sql
+    -- 인덱스 적용
+    CREATE INDEX idx_status ON reservation (status);
+    ```
+    
+- **성능 비교**
+    
+    ```sql
+    -- 쿼리
+    EXPLAIN ANALYZE SELECT * FROM reservation
+    WHERE status = 'HOLD' 
+    and created_at > '2026-02-13 18:00:00';
+    ```
+    
+    | **구분** |  | cost | rows | actual time | rows | loops |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | **인덱스 적용 전** | **Filter** | 100649 | 110780 | 0.798..188 | 200 | 1 |
+    |  | **Table scan** | 100649 | 997120 | 0.777..159 | 1e+6 | 1 |
+    | **인덱스 적용 후** | **Filter** | 56.7 | 66.7 | 6.15..7.89 | 200 | 1 |
+    |  | **Index lookup** | 56.7 | 200 | 6.14..7.82 | 200 | 1 |
+    - **Cost: 약 99.943% 감소**
+    - **Rows 처리: 99.976% 감소**
+    - **Actual Time:** **최대 664배 빨라짐**
