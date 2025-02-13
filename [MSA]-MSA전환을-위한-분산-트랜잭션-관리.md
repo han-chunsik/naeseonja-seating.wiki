@@ -49,7 +49,7 @@
 
 <br>
 
-# MSA 전환 설계
+# MSA 전환
 기존 시스템 구조로 인한 문제를 해결하기 위해 Database per Service 패턴을 적용하는 방안을 고려할 수 있습니다. 각 서비스가 독립적인 데이터베이스를 관리하게 되면 서비스 간 의존성이 줄어들고, 성능과 확장성을 향상시킬 수 있습니다.
 
 <img width="496" alt="image" src="https://github.com/user-attachments/assets/62623fd2-ef91-4ee4-b043-871b899cffc3" />  
