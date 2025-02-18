@@ -24,4 +24,18 @@ volumes:
   kafka_data:
     driver: local
 ```
+```
 
+```
+
+## kafka 연동
+kafka와 연동하기위해서는 주로 두개의 라이브러리가 사용된다.  
+- kafka-client: Kafka와 직접 통신하는 기본 라이브러리. 설정과 코드 관리가 복잡하고, 세밀한 제어가 필요할 때 유용
+- spring-kafka: Kafka와 Spring 통합 라이브러리. Spring Boot와 쉽게 통합되어 설정이 간단하고, Kafka 작업을 추상화하여 관리가 용이
+
+Spring Boot에서 spring-kafka를 사용하는 이유. 
+- 자동 설정: Kafka 설정을 자동으로 처리해 줌
+- 통합 관리: Spring의 트랜잭션, 오류 처리 등과 연동 가능
+- 간편한 사용: 설정과 코드 작성이 간단하고 직관적
+
+위와같은 이유로 이번 프로젝트에서는 spring-kafka를 활용하여 연동 및 구현을 진행하고자 한다.
