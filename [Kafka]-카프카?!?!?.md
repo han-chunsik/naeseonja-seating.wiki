@@ -106,6 +106,9 @@ Kafka의 **토픽은 하나 이상의 파티션(Partition)** 으로 나누어지
 ### Kafka 컨슈머(Concumer)란?
 메시지를 생성하여 토픽에 저장했다면, 이제 메시지를 읽어야 하는데, 이러한 역할을 담당하는게 컨슈머(Consumer)이다. 
 
+![image](https://github.com/user-attachments/assets/da743c8e-1ae1-490a-8838-51366a35e411)
+
+
 컨슈머는 다음과 같은 특징이 있다.
 - 풀 모델(Pull Model)을 사용하여, 브로커와 서버로부터 데이터를 요청하고 응답 받음
 - 각 파티션에서만 데이터를 읽을 수 있음
