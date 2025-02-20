@@ -80,3 +80,6 @@ public class KafkaConnectionTest {
     }
 }
 ```
+
+- 실행 결과
+<img width="1415" alt="image" src="https://github.com/user-attachments/assets/7ea6ef56-2863-4577-a38f-dfbcee3d81a2" />
