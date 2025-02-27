@@ -251,7 +251,7 @@
     ```
     
     - 해당 명령어 수행 시 작업 경로에 k6 바이너리 생김
-- 스크립트 예시
+- **스크립트 예시**
     
     ```java
     import sql from 'k6/x/sql';
@@ -273,13 +273,13 @@
     }
     ```
     
-- 실행
+- **실행**
     
     ```java
     ./k6 run test.js // 위에서 빌드한 k6 바이너리를 사용해야 함
     ```
     
-- 결과
+- **결과**
     ![image](https://github.com/user-attachments/assets/30fcf921-bdcd-4ed5-bd97-3720a53db264)
     
     - `iteration_duration` : default/main function 의 전체 반복을 한 번 완료하는데 소요된 시간
