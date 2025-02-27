@@ -201,7 +201,7 @@
 
 ### **시나리오 성능 테스트 결과: 토큰 기능 DB → 인메모리 DB(Redis)로 이관**
 
-> **Redis로 이관**: https://github.com/han-chunsik/hhplus-service/wiki/%EC%BA%90%EC%8B%B1,-Redis%EB%A5%BC-%ED%99%9C%EC%9A%A9%ED%95%9C-%EC%84%B1%EB%8A%A5-%EA%B0%9C%EC%84%A0
+> **Redis로 이관**: [링크](https://github.com/han-chunsik/hhplus-service/wiki/%EC%BA%90%EC%8B%B1,-Redis%EB%A5%BC-%ED%99%9C%EC%9A%A9%ED%95%9C-%EC%84%B1%EB%8A%A5-%EA%B0%9C%EC%84%A0)
 > 
 
 | 항목 | 평균 | 90% | 95% | 최대 |
@@ -218,7 +218,7 @@
 
 ### **시나리오 성능 테스트 결과: INDEX 적용**
 
-> **INDEX 적용**: https://github.com/han-chunsik/hhplus-service/wiki/%5BMySQL-8.0%5D-%EC%9D%B8%EB%8D%B1%EC%8A%A4%EB%A5%BC-%ED%99%9C%EC%9A%A9%ED%95%9C-%EC%BF%BC%EB%A6%AC-%EC%84%B1%EB%8A%A5-%EA%B0%9C%EC%84%A0
+> **INDEX 적용**: [링크](https://github.com/han-chunsik/hhplus-service/wiki/%5BMySQL-8.0%5D-%EC%9D%B8%EB%8D%B1%EC%8A%A4%EB%A5%BC-%ED%99%9C%EC%9A%A9%ED%95%9C-%EC%BF%BC%EB%A6%AC-%EC%84%B1%EB%8A%A5-%EA%B0%9C%EC%84%A0)
 > 
 
 | 항목 | 평균 | 90% | 95% | 최대 |
@@ -238,7 +238,7 @@
 
 ## K6 활용한 DB 쿼리 테스트
 
-> 참고: https://grafana.com/blog/2021/07/14/load-testing-sql-databases/
+> 참고: [링크](https://grafana.com/blog/2021/07/14/load-testing-sql-databases/)
 > 
 - **SQL 확장 포함한 k6 바이너리 빌드(go 설치 필요)**
     
