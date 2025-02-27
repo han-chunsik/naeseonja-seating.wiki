@@ -195,6 +195,129 @@
 
 ---
 
+## **시나리오 2: 포인트 충전**
+
+> 포인트 충전 → 포인트 조회
+> 
+- 동시 사용자 수: **100명**
+- 테스트 시간: **1분**
+- **테스트 스크립트**
+    
+    ```java
+    import http from 'k6/http';
+    import { check, sleep } from 'k6';
+    
+    export let options = {
+        vus: 100, // VUs 수 지정
+        duration: '1m', // 테스트 지속 시간
+    };
+    
+    const BASE_URL = 'http://host.docker.internal:8080/api/v1';
+    
+    export default function () {
+        let userId = __VU; // VU 번호를 userId로 사용
+        let amount = 200;
+    
+        // 1. 포인트 충전
+        let chargePointRes = http.post(`${BASE_URL}/balance/charge`, JSON.stringify({ userId , amount}), {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        check(chargePointRes, { '포인트 충전 성공': (res) => res.status === 200 });
+    
+        sleep(1)
+    
+        // 2. 포인트 조회
+        let getPointRes = http.get(`${BASE_URL}/balance/${userId}`, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        check(getPointRes, { '포인트 조회 성공': (res) => res.status === 200 });
+    }
+    ```
+    
+
+### **시나리오 성능 테스트 결과**
+
+| 항목 | 평균 | 90% | 95% | 최대 |
+| --- | --- | --- | --- | --- |
+| 요청-응답 소요시간 | **13.29ms** | 24.63ms  | 33.84m | **257.93ms** |
+
+![image](https://github.com/user-attachments/assets/1dac68de-fa50-4637-961f-33918c6f00ba)
+
+
+### 결과 분석
+
+- 전체 시나리오 중 `포인트 충전 API` 의 요청-응답 최대 소요 시간이 다른 API보다 높음, 전반적인 성능은 좋으나, 데이터가 많아질 경우나 동시 접속량 증가 시 병목 가능성이 있음
+
+### 원인 분석
+
+- 가장 높은 소요시간을 보여주는 `포인트 충전 API` 분석
+    - **개요**
+        - 포인트 충전 흐름: **기존 잔액 조회 → 충전된 잔액 업데이트 → 충전 히스토리 저장**
+            - 포인트 충전 시 DB 조회 및 상태 업데이트가 주된 기능임
+    - **쿼리 성능 테스트 및 분석**
+        - 테스트 스크립트
+            - 동시 사용자 수: **100명**
+            - 테스트 시간: **1분**
+            
+            ```java
+            import sql from 'k6/x/sql';
+            import driver from "k6/x/sql/driver/mysql";
+            const db = sql.open(driver, 'application:application@tcp(localhost:3306)/hhplus');
+            
+            export let options = {
+                vus: 100,
+                duration: '1m'
+            };
+            
+            export default function () {
+                let userId = __VU;
+                let chargeAmount = 200;
+            
+                // 1. 포인트 조회
+                let result = db.query('SELECT id, balance FROM balance WHERE user_id = ? FOR UPDATE', userId)
+                let balanceId = result[0].id;
+                let newBalance = result[0].balance + chargeAmount;
+            
+                // 2. 포인트 충전
+                db.exec('UPDATE balance SET balance = ? WHERE user_id = ?', newBalance, userId);
+            
+                // 3. 포인트 이력 저장
+                db.exec('INSERT INTO balance_history (balance_id, amount, type, created_at) VALUES (?, ?, "CHARGE", NOW())', balanceId, chargeAmount);
+            }
+            
+            export function teardown() {
+                db.close();
+            }
+            ```
+            
+        - 테스트 결과
+            
+            
+            | 항목 | 평균 | 90% | 95% | 최대 |
+            | --- | --- | --- | --- | --- |
+            | 쿼리 처리 시간 | **74.49ms** | 211.64ms | 288.26ms | **4.03s** |
+            - 포인트 충전 전체 쿼리의 처리 시간이 최대 `4.03s` 로 높은 편, 따라서 쿼리 처리 시간이 API 전체 처리 시간에 큰 영향을 미치고 있음을 알 수 있음
+
+### 개선 방안(추 후 데이터가 많아질 경우 고려)
+
+- `user_id`는 유니크 값 으로 해당 테이블에 인덱스가 이미 적용되어 있음, 따라서,  다음과 같은 개선 방안을 고려해볼  수 있음
+    - 포인트 이력 저장을 제외하고 쿼리 성능 테스트 수행 시 성능 개선의 효과가 있음
+                
+                
+        | 항목 | 평균 | 90% | 95% | 최대 |
+        | --- | --- | --- | --- | --- |
+        | 쿼리 처리 시간 | **46.59ms** | 94.63ms | 210.31ms | **3.21s** |
+    
+    1. **비동기 이벤트 기반 이력 저장**: `balance_history` 테이블에 대한 `INSERT` 작업을 이벤트 기반으로 변경하여 트랜잭션의 부담을 줄이는 방향으로 접근 ⇒ 트랜잭션을 분리된 방식으로 처리하고, 이벤트 처리 순서를 보장하기 위해 메시지 큐(kafka) 적용
+    2. **Batch 이력 저장 방식**:  일정 시간 동안 쌓인 이력 데이터를 모아서 한 번에 처리 ⇒ 이력 저장을 위한 메시지 큐(Kafka) 등을 사용
+
+
+<br>
+<br>
+<br>
+<br>
+
+
 # 4. 개선 / 결론
 
 ## **시나리오 1: 콘서트 좌석 예약**
